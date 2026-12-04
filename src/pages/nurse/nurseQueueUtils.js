@@ -79,6 +79,7 @@ export function mapQueueEntry(entry) {
     name: patientDisplayName(patient),
     sexAge: formatSexAge(patient),
     patientIdLabel: formatPatientId(patient),
+    queueKind: entry.queue_kind === 'lab_results' ? 'lab_results' : 'routed',
   };
 }
 

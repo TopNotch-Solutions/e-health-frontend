@@ -177,6 +177,23 @@ export function formatMaternityStopDetails(clinical) {
     });
   }
 
+  if (clinical.maternity_newborns?.length) {
+    clinical.maternity_newborns.forEach((record, idx) => {
+      const label = record.child_name
+        ? `Linked newborn · ${record.child_name}`
+        : record.given_name
+          ? `Linked newborn · ${record.given_name}`
+          : `Linked newborn ${idx + 1}`;
+      pushDetail(lines, label, [
+        record.child_patient_number ? `ID ${record.child_patient_number}` : null,
+        record.sex ? formatLabel(record.sex) : null,
+        record.gestation_weeks ? `${record.gestation_weeks} weeks gestation` : null,
+        record.birth_weight_grams ? `${record.birth_weight_grams} g` : null,
+        record.date_time_of_birth ? formatDateTime(record.date_time_of_birth) : null,
+      ].filter(Boolean).join(' · '));
+    });
+  }
+
   const episodeFields = [
     'current_ward', 'status', 'admitted_at', 'discharged_at', 'front_office_visits',
     'anw_days', 'pnw_days', 'icu_days', 'feeding_counselling_done', 'six_week_follow_up_date',

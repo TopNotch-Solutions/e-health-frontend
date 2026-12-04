@@ -6,6 +6,7 @@ import DoctorPatientRecordLookup from '../../components/patient/DoctorPatientRec
 import { useDoctorQueue, useDoctorSession, pickAutoResumeEntry } from './hooks/useDoctorQueue';
 import ActiveSessionQueueAside from '../../components/queue/ActiveSessionQueueAside';
 import QueueEntryCard from '../../components/queue/QueueEntryCard';
+import QueueKindSections, { queueKindBadgeClass, queueKindLabel } from '../../components/queue/QueueKindSections';
 import { sortQueueEmergencyFirst } from '../../utils/queueDisplay';
 import { confirmReturnToQueue, confirmStartPatientSession } from '../../utils/confirmAction';
 import { layout as c } from './styles/doctorLayoutClasses';
@@ -158,31 +159,53 @@ export default function DoctorConsultationPage() {
     }
   }
 
+  function kindBadge(patient) {
+    return (
+      <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${queueKindBadgeClass(patient.queueKind)}`}>
+        {queueKindLabel(patient.queueKind)}
+      </span>
+    );
+  }
+
   function renderBadge(patient) {
+    const kind = kindBadge(patient);
     if (patient.status === 'completed') {
-      return <span className={c.badgeCompleted}>Completed</span>;
+      return (
+        <span className="flex flex-wrap items-center gap-1">
+          {kind}
+          <span className={c.badgeCompleted}>Completed</span>
+        </span>
+      );
     }
     if (patient.isEmergency) {
-      return <span className={c.badgeEmergency}>Emergency</span>;
+      return (
+        <span className="flex flex-wrap items-center gap-1">
+          {kind}
+          <span className={c.badgeEmergency}>Emergency</span>
+        </span>
+      );
     }
     if (patient.status === 'in_progress') {
       const mine = isLockedToMe(patient);
       return (
-        <span className={c.badgeProgress}>
-          In progress
-          {mine ? (
-            <span className={c.lockTag}>
-              <LockIcon /> You
-            </span>
-          ) : patient.assignedToName ? (
-            <span className={c.lockTag}>
-              <LockIcon /> {patient.assignedToName}
-            </span>
-          ) : null}
+        <span className="flex flex-wrap items-center gap-1">
+          {kind}
+          <span className={c.badgeProgress}>
+            In progress
+            {mine ? (
+              <span className={c.lockTag}>
+                <LockIcon /> You
+              </span>
+            ) : patient.assignedToName ? (
+              <span className={c.lockTag}>
+                <LockIcon /> {patient.assignedToName}
+              </span>
+            ) : null}
+          </span>
         </span>
       );
     }
-    return <span className={c.badgePending}>Pending</span>;
+    return kind;
   }
 
   const workspaceActive =
@@ -208,8 +231,10 @@ export default function DoctorConsultationPage() {
 
       <div className={c.body}>
         {viewMode === 'records' ? (
-          <div className={`${c.main} overflow-y-auto p-4`}>
-            <DoctorPatientRecordLookup showStatSummaryButton />
+          <div className={`${c.main} overflow-y-auto p-3 sm:p-4`}>
+            <div className="js-clinical-workspace min-h-0 min-w-0 flex-1">
+              <DoctorPatientRecordLookup showStatSummaryButton />
+            </div>
           </div>
         ) : (
         <>
@@ -272,24 +297,30 @@ export default function DoctorConsultationPage() {
                       : 'No patients waiting for consultation.'}
                   </p>
                 ) : (
-                  filteredQueue.map((p) => (
-                    <QueueEntryCard
-                      key={p.entryId}
-                      classes={c}
-                      name={p.name}
-                      meta={p.sexAge}
-                      idLabel={p.patientIdLabel}
-                      badge={renderBadge(p)}
-                      active={p.entryId === activeEntryId}
-                      locked={isLockedToOther(p)}
-                      emergency={p.isEmergency && p.status !== 'completed'}
-                      completed={p.status === 'completed'}
-                      disabled={actionLoading}
-                      onClick={() => handleStartConsultation(p)}
-                      openLabel="Start consultation"
-                      activeLabel="Consultation open"
-                    />
-                  ))
+                  <QueueKindSections
+                    list={filteredQueue}
+                    classes={c}
+                    emptyRouted="No routine consultation patients."
+                    emptyResults="No patients with lab results ready."
+                    renderCard={(p) => (
+                      <QueueEntryCard
+                        key={p.entryId}
+                        classes={c}
+                        name={p.name}
+                        meta={p.sexAge}
+                        idLabel={p.patientIdLabel}
+                        badge={renderBadge(p)}
+                        active={p.entryId === activeEntryId}
+                        locked={isLockedToOther(p)}
+                        emergency={p.isEmergency && p.status !== 'completed'}
+                        completed={p.status === 'completed'}
+                        disabled={actionLoading}
+                        onClick={() => handleStartConsultation(p)}
+                        openLabel="Start consultation"
+                        activeLabel="Consultation open"
+                      />
+                    )}
+                  />
                 )}
               </div>
             </>
@@ -306,7 +337,7 @@ export default function DoctorConsultationPage() {
               </p>
             </div>
           ) : (
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            <div className={c.workspace}>
               <div className={`${c.banner} shrink-0`}>
                 <div>
                   <span className={c.bannerLabel}>Active patient</span>

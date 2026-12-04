@@ -6,12 +6,12 @@ import { fo } from './frontOfficeModuleClasses';
 import { greenCard, greenCardLg, greenOn } from '../../styles/cardSurfaces';
 
 export const lookup = {
-  page: 'mx-auto max-w-6xl space-y-6 pb-10',
+  page: 'mx-auto w-full min-w-0 max-w-6xl space-y-4 pb-8 sm:space-y-6 sm:pb-10',
   hero:
     'overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-900 via-teal-900 to-teal-800 text-white shadow-lg',
-  heroInner: 'p-6 sm:p-8',
+  heroInner: 'p-4 sm:p-8',
   heroKicker: 'text-xs font-semibold uppercase tracking-widest text-teal-200/90',
-  heroTitle: 'mt-1 text-2xl font-bold tracking-tight sm:text-3xl',
+  heroTitle: 'mt-1 text-xl font-bold tracking-tight sm:text-3xl',
   heroMeta: 'mt-2 text-sm text-teal-100/90',
   heroSteps: 'mt-4 flex flex-wrap gap-2',
   stepPill: 'rounded-full px-3 py-1 text-xs font-semibold',

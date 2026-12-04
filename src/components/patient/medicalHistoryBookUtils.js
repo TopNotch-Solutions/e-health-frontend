@@ -18,6 +18,7 @@ const DEPARTMENT_LABELS = {
   master_doctor: 'Master Doctor',
   pharmacy: 'Pharmacy',
   lab: 'Lab',
+  blood_room: 'Blood Room',
   sonar: 'Sonar',
   billing: 'Billing',
   transport: 'Transport',
@@ -43,12 +44,19 @@ const DISPOSITION_LABELS = {
   booking_room: 'Transferred to Booking Room',
   discharge: 'Discharged',
   pharmacy: 'Prescription sent to pharmacy',
+  blood_room: 'Sent to Blood Room',
+  hospital_doctor: 'Sent to hospital doctor',
+  admit: 'Admitted to ward',
 };
 
 const ACTIONS_TAKEN_SKIP_KEYS = new Set([
   'emergency_unit_nurse',
   'emergency_unit_doctor',
   'source',
+  // Shown via vitals / dental_exam sections — avoid duplicate dumps
+  'doctor_vitals',
+  'dental_exam',
+  'follow_up',
 ]);
 
 function departmentLabel(value) {
@@ -75,6 +83,9 @@ function formatActionsTakenLines(raw) {
     let outcome = DISPOSITION_LABELS[disposition] || formatLabel(disposition);
     if (parsed.hospital_outpatient_disposition === 'admit') {
       outcome = 'Admitted to ward';
+    }
+    if (parsed.hospital_outpatient_disposition === 'hospital_doctor') {
+      outcome = 'Sent to hospital doctor';
     }
     if (parsed.hospital_outpatient_disposition === 'discharge') {
       outcome = 'Discharged from hospital outpatient';
@@ -107,6 +118,7 @@ function formatActionsTakenLines(raw) {
   const handled = new Set([
     'clinic_disposition',
     'disposition',
+    'hospital_outpatient_disposition',
     'documentation_type',
     'discharge_reason',
     'follow_up_date',
@@ -114,6 +126,9 @@ function formatActionsTakenLines(raw) {
     'visit_classification',
     'routed_to',
     'nurse_intake',
+    'ward_type',
+    'bed_id',
+    'admission_id',
     ...ACTIONS_TAKEN_SKIP_KEYS,
   ]);
 
@@ -164,6 +179,7 @@ function vitalsDetailLines(vitals) {
 function hospitalTransferDetailLines(transfer) {
   if (!transfer) return [];
   const lines = [];
+  pushDetail(lines, 'Source clinic', transfer.source_clinic);
   pushDetail(
     lines,
     'Hospital destination',
@@ -268,11 +284,66 @@ function consultationDetailLines(rows) {
   (rows || []).forEach((row) => {
     pushDetail(lines, 'Diagnosis', row.diagnosis);
     pushDetail(lines, 'Notes', row.notes);
+    if (row.dental_exam) {
+      lines.push(...dentalExamDetailLines(row.dental_exam));
+    }
     if (row.actions_taken) {
       lines.push(...formatActionsTakenLines(row.actions_taken));
     }
     if (row.created_at) pushDetail(lines, 'Recorded', formatDateTime(row.created_at));
   });
+  return lines;
+}
+
+function dentalExamDetailLines(raw) {
+  let exam = raw;
+  if (typeof raw === 'string') {
+    try {
+      exam = JSON.parse(raw);
+    } catch {
+      return [];
+    }
+  }
+  if (!exam || typeof exam !== 'object') return [];
+
+  const lines = [];
+  const extra = exam.extra_oral || {};
+  const intra = exam.intra_oral || {};
+  const inv = exam.investigations || {};
+
+  const EXTRA_LABELS = {
+    head_and_face: 'Extra-oral · Head & face',
+    tmj: 'Extra-oral · TMJ',
+    lymph_nodes: 'Extra-oral · Lymph nodes',
+    lips_and_perioral: 'Extra-oral · Lips & perioral',
+  };
+  const INTRA_LABELS = {
+    soft_tissues_mucosa: 'Intra-oral · Soft tissues & mucosa',
+    gingiva_periodontium: 'Intra-oral · Gingiva & periodontium',
+    occlusion_mobility: 'Intra-oral · Occlusion & mobility',
+    dentition: 'Intra-oral · Dentition',
+  };
+
+  Object.entries(EXTRA_LABELS).forEach(([key, label]) => {
+    pushDetail(lines, label, extra[key]);
+  });
+  Object.entries(INTRA_LABELS).forEach(([key, label]) => {
+    pushDetail(lines, label, intra[key]);
+  });
+
+  if (inv.xray_performed) {
+    pushDetail(lines, 'Investigation · X-ray', inv.xray_results || 'Performed');
+  }
+  if (inv.blood_test_performed) {
+    pushDetail(lines, 'Investigation · Blood test', inv.blood_test_results || 'Performed');
+  }
+
+  const followUp = exam.follow_up || {};
+  if (followUp.date || followUp.time || followUp.notes) {
+    const when = [followUp.date, followUp.time].filter(Boolean).join(' ');
+    if (when) pushDetail(lines, 'Follow-up', when);
+    pushDetail(lines, 'Follow-up notes', followUp.notes);
+  }
   return lines;
 }
 
@@ -305,10 +376,43 @@ export function isBookDepartment(department) {
   return department && !EXCLUDED_BOOK_DEPARTMENTS.has(department);
 }
 
+function bloodOrderDetailLines(orders) {
+  const lines = [];
+  (orders || []).forEach((order, idx) => {
+    const prefix = (orders || []).length > 1 ? `Blood order ${idx + 1}` : 'Blood order';
+    pushDetail(lines, `${prefix} status`, order.status ? formatLabel(order.status) : null);
+    if (order.is_emergency) pushDetail(lines, `${prefix} priority`, 'Emergency');
+    const tests = (order.tests || []).map((test) => test.name || test.id).filter(Boolean);
+    if (tests.length) pushDetail(lines, `${prefix} tests`, tests.join(', '));
+    pushDetail(lines, `${prefix} notes`, order.clinical_notes);
+    (order.samples || []).forEach((sample) => {
+      pushDetail(
+        lines,
+        `${prefix} sample`,
+        [sample.barcode, sample.status ? formatLabel(sample.status) : null, sample.rejection_reason]
+          .filter(Boolean)
+          .join(' · ')
+      );
+    });
+    (order.results || []).forEach((result) => {
+      pushDetail(
+        lines,
+        result.test_name || `${prefix} result`,
+        [result.value, result.unit, result.flag ? formatLabel(result.flag) : null, result.reference_range]
+          .filter(Boolean)
+          .join(' · ')
+      );
+    });
+    if (order.completed_at) pushDetail(lines, `${prefix} completed`, formatDateTime(order.completed_at));
+  });
+  return lines;
+}
+
 export function formatStopClinicalDetails(stop) {
   const clinical = stop?.clinical;
   const lines = [];
 
+  if (stop?.notes) pushDetail(lines, 'Process note', stop.notes);
   if (!clinical) return lines;
 
   if (clinical.vitals) lines.push(...vitalsDetailLines(clinical.vitals));
@@ -359,16 +463,19 @@ export function formatStopClinicalDetails(stop) {
       })));
     });
   }
+  if (clinical.blood_orders?.length) {
+    lines.push(...bloodOrderDetailLines(clinical.blood_orders));
+  }
 
   const handled = new Set([
     'vitals', 'consultations', 'prescriptions', 'screening_assessment',
     'hospital_transfer', 'referral', 'mortuary',
-    'lab_requests', 'imaging_requests', 'emergency_interventions',
+    'lab_requests', 'imaging_requests', 'emergency_interventions', 'blood_orders',
     'dermatology_assessment', 'family_planning', 'prep_episode', 'art_episode',
     'pap_smear_screening', 'social_worker_assessment', 'pediatric_assessment', 'hiv_test_result',
     'routing_outcome',
     'maternity_anc_sessions', 'maternity_anw_daily_records', 'maternity_pnw_daily_records',
-    'maternity_icu_daily_records', 'maternity_nicu_records', 'maternity_episode',
+    'maternity_icu_daily_records', 'maternity_nicu_records', 'maternity_newborns', 'maternity_episode',
     'hospital_outpatient_vitals', 'hospital_outpatient_consultations',
     'ward_admission', 'ward_location', 'icu_daily_records', 'surgical_complex_daily_records',
     'specialized_inpatient_daily_records',
@@ -498,7 +605,15 @@ export function buildBookSpreads(pages) {
   return spreads;
 }
 
-function buildIdentity(patient, visits, allergies, medications, latestVitals) {
+function familySummary(family) {
+  if (!family) return { mother: null, newborns: [] };
+  return {
+    mother: family.mother || null,
+    newborns: Array.isArray(family.newborns) ? family.newborns : [],
+  };
+}
+
+function buildIdentity(patient, visits, allergies, medications, latestVitals, family) {
   const vitalsCount = visitsWithVitals(visits).length;
   return {
     fullName: patientName(patient),
@@ -527,6 +642,7 @@ function buildIdentity(patient, visits, allergies, medications, latestVitals) {
     latestVitalsLine: formatVitalsLine(latestVitals),
     allergies,
     medications,
+    family: familySummary(family),
   };
 }
 
@@ -557,6 +673,28 @@ export function buildIdentityFields(identity) {
     fields.push({ label: 'Emergency flag', value: 'Yes', fullWidth: true });
   }
 
+  const mother = identity.family?.mother;
+  if (mother) {
+    fields.push({
+      label: 'Mother',
+      value: [mother.name, mother.patient_number].filter(Boolean).join(' · ') || '—',
+      fullWidth: true,
+    });
+  }
+
+  const newborns = identity.family?.newborns || [];
+  if (newborns.length) {
+    fields.push({
+      label: newborns.length === 1 ? 'Linked newborn' : 'Linked newborns',
+      value: newborns
+        .map((row) => [row.child?.name || row.given_name || 'Baby', row.child?.patient_number]
+          .filter(Boolean)
+          .join(' · '))
+        .join('; '),
+      fullWidth: true,
+    });
+  }
+
   return fields;
 }
 
@@ -584,7 +722,7 @@ export function buildBookModel(patient, history) {
   const chronic = extractChronicHistory(visits);
   const latestVitals = latestVitalsFromHistory(visits);
   const consultations = visits.map(buildConsultation);
-  const identity = buildIdentity(patient, visits, allergies, medications, latestVitals);
+  const identity = buildIdentity(patient, visits, allergies, medications, latestVitals, history?.family);
 
   const criticalAlerts = [];
   if (allergies.length) criticalAlerts.push({ type: 'Allergy', text: allergies.join('; ') });

@@ -7,12 +7,15 @@ import {
   createPrescription,
   getConsultationsByVisit,
   clinicScheduleFollowUp,
+  clinicSendToBloodRoom,
   clinicTransferBookingRoom,
   clinicTransferEmergencyUnit,
   clinicDischargePatient,
 } from '../../../api/doctor';
 import { checkMedicationStock, getMedicationCatalog } from '../../../api/inventory';
 import ConsultationMedicalHistoryPanel from '../../../components/patient/ConsultationMedicalHistoryPanel';
+import BloodResultsPanel from '../../../components/consultation/BloodResultsPanel';
+import LabReturnFollowUpPanel from '../../../components/consultation/LabReturnFollowUpPanel';
 import DischargePatientSection from '../../../components/consultation/DischargePatientSection';
 import { emptyMedLine, commitMedLineToList, buildPrescriptionItemPayload } from '../../doctor/doctorConsultForm';
 import ClinicalTimelinePanel from './ClinicalTimelinePanel';
@@ -55,6 +58,10 @@ export default function ClinicDoctorWorkspace({
   const [catalogError, setCatalogError] = useState('');
   const [liveStock, setLiveStock] = useState(null);
   const [stockChecking, setStockChecking] = useState(false);
+  const [selectedLabTests, setSelectedLabTests] = useState([]);
+  const [labClinicalNotes, setLabClinicalNotes] = useState('');
+  const [labEmergency, setLabEmergency] = useState(false);
+  const [labError, setLabError] = useState('');
 
   const diagnosisUnlocked = isDiagnosisComplete(form);
 
@@ -101,6 +108,10 @@ export default function ClinicDoctorWorkspace({
     setPrescriptionLines([]);
     setLiveStock(null);
     setMedFieldErrors({});
+    setSelectedLabTests([]);
+    setLabClinicalNotes('');
+    setLabEmergency(false);
+    setLabError('');
 
     if (!patient?.visitId) return;
     getConsultationsByVisit(patient.visitId)
@@ -229,6 +240,12 @@ export default function ClinicDoctorWorkspace({
       validation = validatePharmacyDisposition(form, prescriptionLines);
     } else if (form.disposition === 'follow_up') {
       validation = validateFollowUpForm(form);
+    } else if (form.disposition === 'blood_room') {
+      validation = validateDiagnosisField(form);
+      if (!selectedLabTests.length) {
+        validation = { ...validation, lab: 'Select at least one Blood Room test.' };
+        setLabError('Select at least one Blood Room test.');
+      }
     } else if (form.disposition === 'booking_room' || form.disposition === 'emergency_unit') {
       validation = validateDiagnosisField(form);
     } else {
@@ -247,12 +264,14 @@ export default function ClinicDoctorWorkspace({
         ? `All medications are out of stock. Save the prescription for ${patient.name} without sending them to pharmacy?`
         : `Prescribe medications and route ${patient.name} to Pharmacy?`,
       follow_up: `Schedule follow-up for ${patient.name} on ${form.follow_up_date}?`,
+      blood_room: `Send ${patient.name} to the Blood Room for collection and laboratory testing?`,
       booking_room: `Transfer ${patient.name} to the Booking Room?`,
       emergency_unit: `Transfer ${patient.name} to the Emergency Unit?`,
     };
     const confirmTitles = {
       pharmacy: allOutOfStock ? 'Save prescription?' : 'Route to Pharmacy?',
       follow_up: 'Schedule follow-up?',
+      blood_room: 'Send to Blood Room?',
       booking_room: 'Transfer to Booking Room?',
       emergency_unit: 'Transfer to Emergency Unit?',
     };
@@ -308,6 +327,21 @@ export default function ClinicDoctorWorkspace({
         onToast(
           `${patient.name} — follow-up scheduled for ${form.follow_up_date}${rxNote}${billingNote}`
         );
+        onDone();
+        return;
+      }
+
+      if (form.disposition === 'blood_room') {
+        await clinicSendToBloodRoom({
+          visit_id: patient.visitId,
+          queue_entry_id: patient.entryId,
+          diagnosis: diagnosisText,
+          notes: form.notes.trim() || null,
+          tests: selectedLabTests,
+          lab_clinical_notes: labClinicalNotes.trim() || null,
+          lab_is_emergency: labEmergency,
+        });
+        onToast(`${patient.name} sent to Blood Room`);
         onDone();
         return;
       }
@@ -405,8 +439,10 @@ export default function ClinicDoctorWorkspace({
       ? hasPrescription
       : form.disposition === 'follow_up'
         ? Boolean(form.follow_up_date)
-        : form.disposition === 'booking_room'
-        || form.disposition === 'emergency_unit';
+        : form.disposition === 'blood_room'
+          ? selectedLabTests.length > 0
+          : form.disposition === 'booking_room'
+            || form.disposition === 'emergency_unit';
 
   return (
     <div className="space-y-4">
@@ -415,6 +451,18 @@ export default function ClinicDoctorWorkspace({
         visitId={patient?.visitId}
         showStatSummaryButton
       />
+      <BloodResultsPanel visitId={patient?.visitId} highlight={patient?.queueKind === 'lab_results'} />
+
+      {patient?.queueKind === 'lab_results' ? (
+        <LabReturnFollowUpPanel
+          onIssueMedication={() => {
+            handleFieldChange('disposition', 'pharmacy');
+            setFieldErrors({});
+            onActionError('');
+          }}
+        />
+      ) : null}
+
       <ClinicalTimelinePanel timeline={timeline} loading={timelineLoading} hideStaff />
 
       <ClinicDiagnosisSection
@@ -432,6 +480,20 @@ export default function ClinicDoctorWorkspace({
         fieldErrors={fieldErrors}
         onDispositionChange={(value) => handleFieldChange('disposition', value)}
         onFollowUpDateChange={(value) => handleFieldChange('follow_up_date', value)}
+        selectedLabTests={selectedLabTests}
+        onToggleLabTest={(test) => {
+          setLabError('');
+          setSelectedLabTests((prev) => (
+            prev.some((t) => t.id === test.id)
+              ? prev.filter((t) => t.id !== test.id)
+              : [...prev, test]
+          ));
+        }}
+        labClinicalNotes={labClinicalNotes}
+        onLabClinicalNotesChange={setLabClinicalNotes}
+        labEmergency={labEmergency}
+        onLabEmergencyChange={setLabEmergency}
+        labError={labError}
         onSubmit={handleSubmitDisposition}
         actionLoading={actionLoading}
         canSubmitDisposition={canSubmitDisposition}

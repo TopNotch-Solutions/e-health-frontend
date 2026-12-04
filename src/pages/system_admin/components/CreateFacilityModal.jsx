@@ -138,8 +138,8 @@ export default function CreateFacilityModal({ open, onClose, onSubmit, submittin
   };
 
   const foundationCopy = isClinic
-    ? 'Every clinic includes Front Office, Parameter Nurse, Screening Nurse, and Master Doctor.'
-    : 'Every hospital includes Front Office, Nurse, and Doctor as foundation departments.';
+    ? 'Every clinic includes Front Office, Parameter Nurse, Screening Nurse, Master Doctor, Billing, and Revenue Office as foundation departments.'
+    : 'Every hospital includes Front Office, Nurse, Doctor, Billing, and Revenue Office as foundation departments.';
 
   return (
     <div className={c.modalBackdrop} role="presentation" onClick={onClose}>
@@ -247,7 +247,7 @@ export default function CreateFacilityModal({ open, onClose, onSubmit, submittin
               {isCustomTemplate && catalog ? (
                 <>
                   <p className="mt-3 text-xs font-medium text-teal-800">
-                    Foundation departments cannot be removed. Removing Billing also removes Revenue Office.
+                    Foundation departments cannot be removed.
                   </p>
                   <div className="mt-3 max-h-52 space-y-2 overflow-y-auto rounded-lg border border-slate-200 bg-white p-3">
                     {catalog.departments.map((dept) => {

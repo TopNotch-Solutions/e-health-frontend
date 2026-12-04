@@ -1,44 +1,65 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { lookup } from '../../pages/front_office/styles/lookupClasses';
 import { patientInitials } from '../../pages/front_office/utils/ehrUtils';
 import { buildBookModel, buildIdentityFields, formatStepTime } from './medicalHistoryBookUtils';
 import MedicalCardDownloadActions from '../medical_card/MedicalCardDownloadActions';
 
+function useSinglePageLayout() {
+  const [singlePage, setSinglePage] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 767px)').matches : true
+  );
+
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 767px)');
+    const sync = () => setSinglePage(media.matches);
+    sync();
+    media.addEventListener('change', sync);
+    return () => media.removeEventListener('change', sync);
+  }, []);
+
+  return singlePage;
+}
+
 function bookStyles({ compact }) {
   const dense = compact;
-  const pageH = dense ? 'h-[26rem]' : 'h-[32rem]';
+  const pageH = dense
+    ? 'h-[min(62dvh,28rem)] min-h-[20rem] md:h-[26rem]'
+    : 'h-[min(70dvh,38rem)] min-h-[22rem] md:h-[32rem]';
   return {
     shell: dense
-      ? 'mx-auto flex w-full max-w-4xl flex-col gap-3'
-      : 'mx-auto flex w-full max-w-5xl flex-col gap-4',
+      ? 'mx-auto flex w-full min-w-0 max-w-4xl flex-col gap-3'
+      : 'mx-auto flex w-full min-w-0 max-w-5xl flex-col gap-4',
     toolbar:
       'rounded-2xl border border-slate-200/80 bg-white/90 p-3 shadow-sm backdrop-blur-sm sm:p-3.5',
-    toolbarRow: 'flex flex-wrap items-center justify-between gap-2.5',
+    toolbarRow: 'flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between',
+    toolbarActions: 'flex min-w-0 flex-wrap items-center gap-1.5',
     statBtn:
-      'inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-gradient-to-b from-red-50 to-red-100/80 px-3 py-1.5 text-xs font-bold text-red-800 shadow-sm transition hover:from-red-100 hover:to-red-100',
+      'inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-red-200 bg-gradient-to-b from-red-50 to-red-100/80 px-3 py-1.5 text-xs font-bold text-red-800 shadow-sm transition hover:from-red-100 hover:to-red-100 sm:min-h-0',
     readOnlyBadge:
       'rounded-full bg-slate-100 px-2.5 py-0.5 text-[0.65rem] font-semibold tracking-wide text-slate-500',
-    navCluster: 'flex items-center gap-2',
+    navCluster: 'flex w-full items-center gap-2 sm:w-auto',
     navBtn:
-      'rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 disabled:opacity-40',
+      'inline-flex min-h-11 flex-1 items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 disabled:opacity-40 sm:min-h-0 sm:flex-none sm:text-xs',
     navBtnPrimary:
-      'rounded-lg bg-gradient-to-b from-teal-600 to-teal-700 px-3 py-1.5 text-xs font-semibold text-white shadow-md shadow-teal-900/20 transition hover:from-teal-500 hover:to-teal-600 disabled:opacity-40',
+      'inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-gradient-to-b from-teal-600 to-teal-700 px-3 py-1.5 text-sm font-semibold text-white shadow-md shadow-teal-900/20 transition hover:from-teal-500 hover:to-teal-600 disabled:opacity-40 sm:min-h-0 sm:flex-none sm:text-xs',
     pageBadge:
-      'rounded-full bg-slate-900 px-3 py-1 text-[0.65rem] font-semibold tracking-wide text-white tabular-nums sm:text-xs',
-    bookStage: 'perspective-[1400px] px-1 sm:px-2',
-    bookWrap: 'relative mx-auto w-full transition-transform duration-500 ease-out',
+      'shrink-0 rounded-full bg-slate-900 px-3 py-1 text-[0.65rem] font-semibold tracking-wide text-white tabular-nums sm:text-xs',
+    bookStage: 'px-0 sm:px-2 md:perspective-[1400px]',
+    bookWrap: 'relative mx-auto w-full min-w-0 transition-transform duration-500 ease-out',
     bookOuter:
-      'rounded-2xl bg-gradient-to-br from-slate-200/60 via-slate-100 to-teal-100/40 p-2 shadow-xl shadow-slate-900/10 sm:p-2.5',
+      'rounded-2xl bg-gradient-to-br from-slate-200/60 via-slate-100 to-teal-100/40 p-1.5 shadow-xl shadow-slate-900/10 sm:p-2.5',
     bookBody:
       `relative overflow-hidden rounded-xl bg-white shadow-[inset_0_1px_0_rgba(255,255,255,0.8),0_20px_40px_-12px_rgba(15,23,42,0.18)] ${pageH}`,
     bookSpine:
-      'pointer-events-none absolute left-1/2 top-0 bottom-0 z-10 w-[3px] -translate-x-1/2 bg-gradient-to-b from-slate-300/40 via-slate-400/70 to-slate-300/40 shadow-[2px_0_8px_rgba(15,23,42,0.08),-2px_0_8px_rgba(15,23,42,0.08)]',
+      'pointer-events-none absolute left-1/2 top-0 bottom-0 z-10 hidden w-[3px] -translate-x-1/2 bg-gradient-to-b from-slate-300/40 via-slate-400/70 to-slate-300/40 shadow-[2px_0_8px_rgba(15,23,42,0.08),-2px_0_8px_rgba(15,23,42,0.08)] md:block',
     bookSpread: `grid ${pageH} grid-cols-1 md:grid-cols-2`,
-    page: dense ? 'flex h-full flex-col px-4 py-4 sm:px-5 sm:py-5' : 'flex h-full flex-col px-5 py-5 sm:px-6 sm:py-6',
+    page: dense
+      ? 'flex h-full min-h-0 min-w-0 flex-col px-3 py-3.5 sm:px-5 sm:py-5'
+      : 'flex h-full min-h-0 min-w-0 flex-col px-3.5 py-4 sm:px-6 sm:py-6',
     pageLeft:
-      'overflow-hidden border-b border-slate-200/80 bg-gradient-to-br from-slate-50 via-white to-teal-50/30 md:border-b-0 md:border-r md:border-slate-200/80',
+      'overflow-hidden bg-gradient-to-br from-slate-50 via-white to-teal-50/30 md:border-r md:border-slate-200/80',
     pageRight: 'overflow-hidden bg-white',
-    pageIdentity: 'min-h-0 flex-1 overflow-hidden',
+    pageIdentity: 'min-h-0 flex-1 overflow-y-auto overscroll-contain',
     pageScrollBody: 'min-h-0 flex-1 overflow-y-auto overscroll-contain pr-0.5',
     pageFooter:
       'shrink-0 border-t border-slate-100 pt-2.5 text-[0.6rem] font-semibold uppercase tracking-[0.22em] text-slate-400',
@@ -48,17 +69,17 @@ function bookStyles({ compact }) {
       ? 'flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-teal-500 to-teal-800 text-sm font-bold text-white shadow-lg shadow-teal-900/25 ring-4 ring-white'
       : 'flex h-14 w-14 items-center justify-center rounded-xl bg-gradient-to-br from-teal-500 to-teal-800 text-base font-bold text-white shadow-lg shadow-teal-900/25 ring-4 ring-white',
     idBadge:
-      'absolute -bottom-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-slate-900 px-2.5 py-0.5 text-[0.55rem] font-bold uppercase tracking-wider text-white shadow-md',
+      'absolute -bottom-2.5 left-1/2 max-w-[calc(100vw-3rem)] -translate-x-1/2 truncate rounded-full bg-slate-900 px-2.5 py-0.5 text-[0.55rem] font-bold uppercase tracking-wider text-white shadow-md',
     patientName: dense
-      ? 'mt-2 text-center text-sm font-bold tracking-tight text-slate-900'
-      : 'mt-2.5 text-center text-base font-bold tracking-tight text-slate-900',
+      ? 'mt-2 break-words text-center text-sm font-bold tracking-tight text-slate-900'
+      : 'mt-2.5 break-words text-center text-base font-bold tracking-tight text-slate-900',
     identityBody: dense ? 'mt-2 space-y-2' : 'mt-2.5 space-y-2.5',
     identitySectionTitle:
       'text-[0.6rem] font-bold uppercase tracking-wider text-teal-700',
     identityGrid: 'grid grid-cols-2 gap-x-2.5 gap-y-2',
     identityField: 'min-w-0',
     fieldValueMono: 'mt-0.5 truncate font-mono text-[0.7rem] font-semibold text-slate-800 sm:text-xs',
-    fieldValueCompact: 'mt-0.5 text-[0.7rem] font-semibold leading-snug text-slate-800 sm:text-xs',
+    fieldValueCompact: 'mt-0.5 break-words text-[0.7rem] font-semibold leading-snug text-slate-800 sm:text-xs',
     fieldLabel: 'text-[0.6rem] font-bold uppercase tracking-wider text-slate-400',
     fieldValue: 'mt-0.5 text-sm font-semibold text-slate-800',
     fieldSub: 'text-[0.7rem] text-slate-500',
@@ -93,7 +114,7 @@ function bookStyles({ compact }) {
     stepHeader: 'flex flex-wrap items-center justify-between gap-1',
     stepLabel: 'text-xs font-bold text-slate-900',
     stepTime: 'mt-0.5 text-[0.65rem] font-medium tabular-nums text-teal-700',
-    detailRow: 'mt-1.5 text-xs leading-relaxed text-slate-600',
+    detailRow: 'mt-1.5 break-words text-xs leading-relaxed text-slate-600',
     detailLabel: 'font-semibold text-slate-800',
     emptyPage:
       'flex h-full flex-col items-center justify-center bg-gradient-to-br from-slate-50 to-white text-center text-sm text-slate-400',
@@ -154,7 +175,7 @@ function IdentityPage({ identity, pageNumber, styles }) {
 
   return (
     <div className={`${styles.page} ${styles.pageLeft}`}>
-      <div className={`${styles.pageIdentity} flex flex-col`}>
+      <div className={`${styles.pageScrollBody} flex flex-col`}>
         <div className={styles.identityHeader}>
           <div className={styles.avatarWrap}>
             <div className={styles.avatar} aria-hidden>
@@ -177,6 +198,32 @@ function IdentityPage({ identity, pageNumber, styles }) {
               ))}
             </div>
           </div>
+
+          {identity.family?.mother || identity.family?.newborns?.length ? (
+            <div className={styles.contactCard}>
+              <p className={styles.contactTitle}>Mother and newborn</p>
+              {identity.family.mother ? (
+                <div className="mt-1.5">
+                  <p className={styles.fieldLabel}>Mother</p>
+                  <p className={styles.fieldValueCompact}>
+                    {identity.family.mother.name}
+                    {identity.family.mother.patient_number
+                      ? ` · ${identity.family.mother.patient_number}`
+                      : ''}
+                  </p>
+                </div>
+              ) : null}
+              {(identity.family.newborns || []).map((row) => (
+                <div key={row.id} className="mt-1.5">
+                  <p className={styles.fieldLabel}>Newborn</p>
+                  <p className={styles.fieldValueCompact}>
+                    {row.child?.name || row.given_name || 'Baby'}
+                    {row.child?.patient_number ? ` · ${row.child.patient_number}` : ''}
+                  </p>
+                </div>
+              ))}
+            </div>
+          ) : null}
 
           <div className={styles.contactCard}>
             <p className={styles.contactTitle}>
@@ -431,37 +478,42 @@ export default function MedicalHistoryBook({
   medicalCardAdmin = false,
   showMedicalCardDownload = true,
 }) {
-  const [spreadIndex, setSpreadIndex] = useState(0);
+  const [pageIndex, setPageIndex] = useState(0);
   const [statOpen, setStatOpen] = useState(false);
   const [flipDir, setFlipDir] = useState('right');
+  const touchStartX = useRef(null);
+  const singlePage = useSinglePageLayout();
 
   const bookModel = useMemo(() => {
     if (!patient || !history) return null;
     return buildBookModel(patient, history);
   }, [patient, history]);
 
-  const spreads = bookModel?.spreads || [];
+  const pages = bookModel?.pages || [];
   const totalPages = bookModel?.totalPages || 0;
-  const totalSpreads = spreads.length;
-  const currentSpread = spreads[spreadIndex] || null;
-
-  const goToSpread = useCallback((index, direction = 'right') => {
-    setFlipDir(direction);
-    setSpreadIndex(Math.max(0, Math.min(index, totalSpreads - 1)));
-  }, [totalSpreads]);
+  const maxIndex = Math.max(0, totalPages - 1);
+  const step = singlePage ? 1 : 2;
 
   const goPrev = useCallback(() => {
-    goToSpread(spreadIndex - 1, 'left');
-  }, [goToSpread, spreadIndex]);
+    setFlipDir('left');
+    setPageIndex((index) => Math.max(0, index - step));
+  }, [step]);
 
   const goNext = useCallback(() => {
-    goToSpread(spreadIndex + 1, 'right');
-  }, [goToSpread, spreadIndex]);
+    setFlipDir('right');
+    setPageIndex((index) => Math.min(maxIndex, index + step));
+  }, [maxIndex, step]);
 
   useEffect(() => {
-    setSpreadIndex(0);
+    setPageIndex(0);
     setStatOpen(false);
   }, [patient?.id, history]);
+
+  useEffect(() => {
+    if (!singlePage) {
+      setPageIndex((index) => (index % 2 === 0 ? index : index - 1));
+    }
+  }, [singlePage]);
 
   useEffect(() => {
     function onKey(e) {
@@ -500,13 +552,30 @@ export default function MedicalHistoryBook({
     return <p className="text-sm text-slate-500">{emptyMessage}</p>;
   }
 
-  const leftPageNumber = currentSpread?.left?.pageNumber;
-  const rightPageNumber = currentSpread?.right?.pageNumber;
+  const leftPageNumber = pages[pageIndex]?.pageNumber;
+  const rightPageNumber = !singlePage ? pages[pageIndex + 1]?.pageNumber : null;
+  const atStart = pageIndex <= 0;
+  const atEnd = singlePage ? pageIndex >= maxIndex : pageIndex + 1 >= maxIndex;
   const pageLabel = totalPages
-    ? `Pages ${leftPageNumber}${rightPageNumber ? `–${rightPageNumber}` : ''} of ${totalPages}`
+    ? (singlePage || !rightPageNumber
+      ? `Page ${leftPageNumber || 1} of ${totalPages}`
+      : `Pages ${leftPageNumber}–${rightPageNumber} of ${totalPages}`)
     : 'Page 1';
 
   const animClass = flipDir === 'left' ? 'animate-[bookPageInLeft_0.3s_ease-out]' : 'animate-[bookPageInRight_0.3s_ease-out]';
+
+  function onBookTouchStart(event) {
+    touchStartX.current = event.changedTouches?.[0]?.clientX ?? null;
+  }
+
+  function onBookTouchEnd(event) {
+    if (touchStartX.current == null) return;
+    const delta = (event.changedTouches?.[0]?.clientX ?? touchStartX.current) - touchStartX.current;
+    touchStartX.current = null;
+    if (Math.abs(delta) < 56) return;
+    if (delta < 0) goNext();
+    else goPrev();
+  }
 
   return (
     <>
@@ -524,7 +593,7 @@ export default function MedicalHistoryBook({
       <div className={styles.shell}>
         <div className={styles.toolbar}>
           <div className={styles.toolbarRow}>
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className={styles.toolbarActions}>
               {showStatSummaryButton ? (
                 <button type="button" className={styles.statBtn} onClick={() => setStatOpen(true)}>
                   Stat summary
@@ -535,6 +604,7 @@ export default function MedicalHistoryBook({
                   patientId={patient.id}
                   visitId={medicalCardVisitId}
                   admin={medicalCardAdmin}
+                  hidePaymentSummary
                 />
               ) : null}
               <span className={styles.readOnlyBadge}>Read only</span>
@@ -544,7 +614,7 @@ export default function MedicalHistoryBook({
                 type="button"
                 className={styles.navBtn}
                 onClick={goPrev}
-                disabled={spreadIndex === 0}
+                disabled={atStart}
               >
                 ← Prev
               </button>
@@ -553,7 +623,7 @@ export default function MedicalHistoryBook({
                 type="button"
                 className={styles.navBtnPrimary}
                 onClick={goNext}
-                disabled={spreadIndex >= totalSpreads - 1}
+                disabled={atEnd}
               >
                 Next →
               </button>
@@ -564,12 +634,17 @@ export default function MedicalHistoryBook({
         <div className={styles.bookStage}>
           <div className={styles.bookWrap}>
             <div className={styles.bookOuter}>
-              <div className={styles.bookBody} aria-label={bookLabel}>
+              <div
+                className={styles.bookBody}
+                aria-label={bookLabel}
+                onTouchStart={onBookTouchStart}
+                onTouchEnd={onBookTouchEnd}
+              >
                 <div className={styles.bookSpine} aria-hidden />
-                <div key={spreadIndex} className={`${styles.bookSpread} ${animClass}`}>
-                  {renderSpreadPage(currentSpread?.left, patient, bookModel.identity, styles)}
-                  {renderSpreadPage(
-                    currentSpread?.right,
+                <div key={`${pageIndex}-${singlePage ? 'page' : 'spread'}`} className={`${styles.bookSpread} ${animClass}`}>
+                  {renderSpreadPage(pages[pageIndex], patient, bookModel.identity, styles)}
+                  {singlePage ? null : renderSpreadPage(
+                    pages[pageIndex + 1] || null,
                     patient,
                     bookModel.identity,
                     styles,
@@ -582,7 +657,7 @@ export default function MedicalHistoryBook({
 
         <p className={styles.hint}>
           {pageHint || (totalPages > 1
-            ? `The book has ${totalPages} page${totalPages !== 1 ? 's' : ''} — identity plus one page per consultation. Use Prev/Next or arrow keys to turn pages.`
+            ? `The book has ${totalPages} page${totalPages !== 1 ? 's' : ''} — identity plus one page per consultation. ${singlePage ? 'Swipe or use Prev/Next to turn pages.' : 'Use Prev/Next or arrow keys to turn pages.'}`
             : 'Page 1 shows patient identity. Additional pages appear as consultations are recorded.')}
         </p>
 

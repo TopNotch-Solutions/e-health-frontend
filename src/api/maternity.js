@@ -84,3 +84,14 @@ export function registerNewborn(body) {
     body: JSON.stringify(body),
   });
 }
+
+export function getMaternityFamily(patientId) {
+  return apiRequest(`/api/v1/maternity/patients/${patientId}/family`);
+}
+
+export function registerMaternityNewborn(body) {
+  return apiRequest('/api/v1/maternity/newborns', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+}

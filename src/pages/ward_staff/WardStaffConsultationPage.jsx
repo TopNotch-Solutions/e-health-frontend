@@ -254,9 +254,9 @@ export default function WardStaffConsultationPage() {
       ) : null}
 
       <div className={c.body}>
-        <aside className={c.queueAside} aria-label={onInWardTab ? `${typedWardUi.wardShort} patients` : 'Arrival queue'}>
+        <aside className={c.queueAside} aria-label={onInWardTab ? `${typedWardUi.wardShort} patients` : isTypedWardNurse ? 'Arrival queue' : 'Ward patients'}>
           <h2 className={c.queueTitle}>
-            {onInWardTab ? typedWardUi.dailyQueueTitle : 'Arrival queue'}
+            {onInWardTab ? typedWardUi.dailyQueueTitle : isTypedWardNurse ? 'Arrival queue' : 'Ward patients'}
           </h2>
           {isTypedWardNurse ? (
             <div className="mt-3 flex gap-1 rounded-lg border border-slate-200 bg-slate-100 p-1">
@@ -296,14 +296,18 @@ export default function WardStaffConsultationPage() {
             <p className={c.queueSub}>
               {onInWardTab
                 ? `Daily care for selected ${typedWardUi.wardShort} patient`
-                : 'Confirming arrival for selected patient'}
+                : isTypedWardNurse
+                  ? 'Confirming arrival for selected patient'
+                  : 'Confirm arrival or discharge the selected patient'}
             </p>
           ) : (
             <p className={c.queueSub}>
               <span className={c.queueCount}>{totalCount}</span>{' '}
               {onInWardTab
                 ? typedWardUi.dailyCountLabel.replace('patient(s)', `patient${totalCount === 1 ? '' : 's'}`)
-                : `patient${totalCount === 1 ? '' : 's'} awaiting ward arrival`}
+                : isTypedWardNurse
+                  ? `patient${totalCount === 1 ? '' : 's'} awaiting ward arrival`
+                  : `patient${totalCount === 1 ? '' : 's'} awaiting arrival or in the ward`}
             </p>
           )}
 
@@ -321,7 +325,9 @@ export default function WardStaffConsultationPage() {
                     ? 'Confirm arrival when the patient reaches the surgical complex ward. Basic vitals are recorded separately from the in-ward queue.'
                     : isTypedWardNurse && wardTab === 'arrivals'
                       ? 'Fill in arrival monitoring values, then confirm arrival to save everything at once.'
-                      : 'Confirm the arrival date when the patient reaches the ward. Use Return to queue to choose another.'
+                      : detail?.admission?.status === 'admitted'
+                        ? 'Patient is in the ward. Document discharge notes when they are ready to leave.'
+                        : 'Confirm the arrival date when the patient reaches the ward. After arrival you can discharge from this workspace.'
               }
             />
           ) : (
@@ -361,7 +367,9 @@ export default function WardStaffConsultationPage() {
                       ? 'No patients match your search.'
                       : onInWardTab
                         ? typedWardUi.dailyEmpty
-                        : 'No patients awaiting arrival confirmation.'}
+                        : isTypedWardNurse
+                          ? 'No patients awaiting arrival confirmation.'
+                          : 'No patients awaiting arrival or currently admitted.'}
                   </p>
                 ) : (
                   filteredQueue.map((row) => (
@@ -375,6 +383,8 @@ export default function WardStaffConsultationPage() {
                         <div className="flex flex-wrap items-center gap-1">
                           {onInWardTab ? (
                             <span className={c.badgePending}>{typedWardUi.dailyBadge}</span>
+                          ) : row.status === 'admitted' ? (
+                            <span className={c.badgeCompleted || c.badgePending}>In ward</span>
                           ) : (
                             <span className={c.badgePending}>Awaiting arrival</span>
                           )}
@@ -414,7 +424,7 @@ export default function WardStaffConsultationPage() {
                     ? `Select a patient awaiting ${typedWardUi.wardShort} arrival. Confirm arrival first — basic vitals are recorded from the in-ward queue.`
                     : isTypedWardNurse && wardTab === 'arrivals'
                       ? `Select a patient awaiting ${typedWardUi.wardShort} arrival. Capture monitoring values and confirm arrival in one step.`
-                      : 'When a doctor admits a patient, they appear here for ward staff and in the porter transport queue. Select a patient to review ward, room, and bed details and confirm their arrival date.'}
+                      : 'When a doctor admits a patient, they appear here for ward staff and in the porter transport queue. Confirm arrival, then discharge when the patient is ready to leave.'}
               </p>
             </div>
           ) : detailLoading ? (
@@ -422,7 +432,7 @@ export default function WardStaffConsultationPage() {
               <p className={c.hint}>Loading patient…</p>
             </div>
           ) : detailError ? (
-            <div className={c.idle} role="region" aria-label="Ward staff workspace">
+            <div className={c.idlePanel} role="region" aria-label="Ward staff workspace">
               <p className={`${c.hint} text-red-600`} role="alert">
                 {detailError}
               </p>
@@ -431,7 +441,7 @@ export default function WardStaffConsultationPage() {
               </button>
             </div>
           ) : showWorkspace ? (
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            <div className={c.workspace}>
               <div className={`${c.banner} shrink-0`}>
                 <div>
                   <span className={c.bannerLabel}>Patient</span>
@@ -560,7 +570,7 @@ export default function WardStaffConsultationPage() {
               </div>
             </div>
           ) : (
-            <div className={c.idle} role="region" aria-label="Ward staff workspace">
+            <div className={c.idlePanel} role="region" aria-label="Ward staff workspace">
               <p className={c.hint}>Unable to display this patient.</p>
               <button type="button" className={`${c.btnSecondary} mt-4`} onClick={handleReturnToQueue}>
                 Back to queue

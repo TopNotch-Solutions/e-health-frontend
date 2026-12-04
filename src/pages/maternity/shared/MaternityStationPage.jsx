@@ -37,6 +37,7 @@ import {
   NicuForm,
   FrontOfficeForm,
 } from './MaternityForms';
+import MotherNewbornLinkPanel from './MotherNewbornLinkPanel';
 import {
   useMaternityQueue,
   useMaternitySession,
@@ -534,7 +535,7 @@ export default function MaternityStationPage({ stationConfig }) {
               <p className={c.idleText}>Select a patient from the {queueLabel.toLowerCase()}.</p>
             </div>
           ) : (
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            <div className={c.workspace}>
               {workspaceActive ? (
                 <div className={`${c.banner} shrink-0`}>
                   <div>
@@ -561,6 +562,20 @@ export default function MaternityStationPage({ stationConfig }) {
               <div className={c.formScroll}>
                 {workspaceActive && activePatient?.patient?.id ? (
                   <MaternityMedicalHistoryPanel patientId={activePatient.patient.id} />
+                ) : null}
+                {workspaceActive && ['anw', 'pnw', 'icu'].includes(formType) ? (
+                  <div className="mb-4">
+                    <MotherNewbornLinkPanel
+                      patientId={activePatient?.patient?.id}
+                      visitId={activePatient?.visitId}
+                      queueEntryId={activePatient?.entryId}
+                      motherName={activePatient?.name}
+                      disabled={actionLoading}
+                      onLinked={(babyName) => {
+                        setToast(`${babyName} linked to ${activePatient.name}`);
+                      }}
+                    />
+                  </div>
                 ) : null}
                 {renderForm()}
                 {workspaceActive && !isFrontOffice ? (

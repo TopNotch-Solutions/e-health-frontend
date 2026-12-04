@@ -277,7 +277,7 @@ export default function RadiologistConsultationPage() {
               <p className={c.hint}>Loading referral…</p>
             </div>
           ) : detailError ? (
-            <div className={c.idle} role="region" aria-label="Radiologist workspace">
+            <div className={c.idlePanel} role="region" aria-label="Radiologist workspace">
               <p className={`${c.hint} text-red-600`} role="alert">
                 {detailError}
               </p>
@@ -286,7 +286,7 @@ export default function RadiologistConsultationPage() {
               </button>
             </div>
           ) : showWorkspace ? (
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            <div className={c.workspace}>
               <div className={`${c.banner} shrink-0`}>
                 <div>
                   <span className={c.bannerLabel}>Patient</span>
@@ -321,7 +321,7 @@ export default function RadiologistConsultationPage() {
               </div>
             </div>
           ) : (
-            <div className={c.idle} role="region" aria-label="Radiologist workspace">
+            <div className={c.idlePanel} role="region" aria-label="Radiologist workspace">
               <p className={c.hint}>Unable to display this referral.</p>
               <button type="button" className={`${c.btnSecondary} mt-4`} onClick={handleReturnToQueue}>
                 Back to queue

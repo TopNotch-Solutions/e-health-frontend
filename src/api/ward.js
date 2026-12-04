@@ -183,3 +183,10 @@ export function transferAdultOutpatientToMortuary(admissionId, body) {
     body: JSON.stringify(body),
   });
 }
+
+export function dischargeWardPatient(admissionId, body) {
+  return apiRequest(`/api/v1/wards/admissions/${admissionId}/discharge`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+}

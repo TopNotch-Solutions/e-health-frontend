@@ -7,7 +7,7 @@ import { greenCard, greenOn, greenTable } from '../../styles/cardSurfaces';
 export { topbar };
 
 export const fo = {
-  page: 'mx-auto w-full max-w-3xl',
+  page: 'mx-auto w-full min-w-0 max-w-3xl',
   header: 'mb-5',
   kicker: 'text-xs font-bold uppercase tracking-wide text-teal-700',
   title: 'text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl',
@@ -34,7 +34,7 @@ export const fo = {
     'inline-flex min-h-[2.75rem] items-center justify-center rounded-lg border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-teal-500/30',
   btnDanger:
     'inline-flex min-h-[2.75rem] w-full items-center justify-center rounded-lg bg-rose-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-60',
-  progressWrap: 'mb-4 flex items-center gap-4',
+  progressWrap: 'mb-4 flex flex-wrap items-center gap-3 sm:gap-4',
   progressTrack: 'h-2 flex-1 overflow-hidden rounded-full bg-slate-200',
   progressFill: 'h-full rounded-full bg-teal-600 transition-all',
   progressLabel: 'text-sm font-semibold text-slate-600',

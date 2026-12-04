@@ -7,17 +7,17 @@ import { greenCard, greenOn, greenTable } from '../../styles/cardSurfaces';
 export const admin = {
   ...base,
   topbar,
-  body: 'mx-auto flex w-full min-h-0 max-w-[1600px] flex-1 flex-col overflow-hidden lg:flex-row',
+  body: 'mx-auto flex w-full min-h-0 min-w-0 max-w-[1600px] flex-1 flex-col overflow-hidden lg:flex-row',
   sidebar:
-    'flex min-h-0 w-full shrink-0 flex-col border-b border-slate-200 bg-white px-4 py-5 sm:px-5 lg:h-full lg:w-[17rem] lg:max-w-xs lg:overflow-hidden lg:border-b-0 lg:border-r lg:py-6',
-  sidebarTitle: 'text-lg font-bold tracking-tight text-slate-900',
-  sidebarSub: 'mt-0.5 text-sm text-slate-500',
+    'flex max-h-[42vh] min-h-0 w-full shrink-0 flex-col overflow-hidden border-b border-slate-200 bg-white px-3 py-3 sm:px-5 lg:max-h-none lg:h-full lg:w-[17rem] lg:max-w-xs lg:overflow-hidden lg:border-b-0 lg:border-r lg:px-5 lg:py-6',
+  sidebarTitle: 'text-base font-bold tracking-tight text-slate-900 lg:text-lg',
+  sidebarSub: 'mt-0.5 hidden text-sm text-slate-500 sm:block',
   sidebarLabel:
-    'mt-4 text-[0.65rem] font-bold uppercase tracking-wide text-teal-800/80 first:mt-0',
+    'mt-4 hidden text-[0.65rem] font-bold uppercase tracking-wide text-teal-800/80 first:mt-0 lg:block',
   navList:
-    'mt-2 flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto overscroll-y-contain pr-1',
+    'mt-2 flex min-h-0 flex-1 flex-row gap-1.5 overflow-x-auto overflow-y-hidden overscroll-x-contain pb-1 lg:flex-col lg:overflow-y-auto lg:overflow-x-hidden lg:overscroll-y-contain lg:pr-1 lg:pb-0',
   navItem:
-    'flex w-full items-center gap-3 rounded-lg border border-transparent px-3 py-2.5 text-left text-sm font-semibold text-slate-600 transition hover:border-teal-200 hover:bg-teal-50/50 hover:text-teal-900',
+    'flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-transparent px-3 py-2.5 text-left text-sm font-semibold text-slate-600 transition hover:border-teal-200 hover:bg-teal-50/50 hover:text-teal-900 lg:w-full lg:gap-3',
   navItemActive:
     'border-teal-500 bg-teal-50 text-teal-900 ring-1 ring-teal-500/25 shadow-sm',
   navIcon: 'h-5 w-5 shrink-0 text-teal-600',
@@ -115,10 +115,8 @@ export function facilityTypeLabel(type) {
 
 export const ADMIN_SECTIONS = [
   { id: 'dashboard', label: 'Dashboard Overview', icon: 'dashboard' },
-  { id: 'facilities', label: 'Facility Management', icon: 'facility' },
   { id: 'employees', label: 'Employee Management', icon: 'employees' },
   { id: 'admins', label: 'System Administrators', icon: 'admins' },
-  { id: 'prices', label: 'Billing Prices', icon: 'prices' },
   { id: 'patient-records', label: 'Patient Records', icon: 'records' },
   { id: 'user-reports', label: 'User Reports', icon: 'reports' },
   { id: 'transfer-timelines', label: 'Transfer Timelines', icon: 'transfers' },

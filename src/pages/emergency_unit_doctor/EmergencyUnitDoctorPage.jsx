@@ -222,8 +222,10 @@ export default function EmergencyUnitDoctorPage() {
 
       <div className={c.body}>
         {viewMode === 'records' ? (
-          <div className={`${c.main} overflow-y-auto p-4`}>
-            <DoctorPatientRecordLookup showStatSummaryButton />
+          <div className={`${c.main} overflow-y-auto p-3 sm:p-4`}>
+            <div className="js-clinical-workspace min-h-0 min-w-0 flex-1">
+              <DoctorPatientRecordLookup showStatSummaryButton />
+            </div>
           </div>
         ) : (
         <>
@@ -306,7 +308,7 @@ export default function EmergencyUnitDoctorPage() {
               </p>
             </div>
           ) : (
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            <div className={c.workspace}>
               <div className={`${c.banner} shrink-0`}>
                 <div>
                   <span className={c.bannerLabel}>Active patient</span>

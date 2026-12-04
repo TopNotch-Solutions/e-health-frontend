@@ -174,7 +174,7 @@ export default function DoctorConsultationForm({
           Complete consultation
         </h3>
         <p className="mt-1 text-sm text-slate-600">
-          When you are ready, send the patient to pharmacy, laboratory, and/or ultrasound in one
+          When you are ready, send the patient to pharmacy, Blood Room, and/or ultrasound in one
           step based on what you configured above. You can combine medication, lab tests, and
           imaging on the same visit.
         </p>
@@ -193,7 +193,7 @@ export default function DoctorConsultationForm({
         </button>
         {!hasRoutingSelection ? (
           <p className="mt-2 text-xs text-slate-500">
-            Add at least one medication, laboratory test, or ultrasound referral to continue.
+            Add at least one medication, Blood Room test, or ultrasound referral to continue.
           </p>
         ) : null}
       </section>

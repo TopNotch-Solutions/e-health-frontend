@@ -63,7 +63,7 @@ export const reporting = {
   alert:
     'flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800',
   toast:
-    'pointer-events-auto fixed right-4 top-20 z-30 flex max-w-sm items-start gap-3 rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm text-emerald-900 shadow-lg shadow-emerald-900/10',
+    'pointer-events-auto fixed inset-x-3 top-20 z-30 flex max-w-sm items-start gap-3 rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm text-emerald-900 shadow-lg shadow-emerald-900/10 sm:inset-x-auto sm:right-4',
   listHeader: 'flex flex-wrap items-end justify-between gap-3',
   listCount: 'text-xs font-semibold uppercase tracking-wide text-slate-500',
   reportCard:

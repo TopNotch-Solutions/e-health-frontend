@@ -4,7 +4,7 @@ import { greenCard, greenOn, greenTable } from '../../styles/cardSurfaces';
 /** Revenue office — emerald / teal financial theme. */
 export const revenue = {
   ...base,
-  main: 'flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto bg-slate-50/80 p-4',
+  main: 'flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto bg-slate-50/80 p-3 sm:p-4',
   kpiGrid: 'grid gap-4 sm:grid-cols-2 lg:grid-cols-4',
   kpiCard:
     'rounded-xl border border-emerald-500/35 bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-800 p-5 text-white shadow-md shadow-emerald-900/15 transition hover:shadow-lg hover:shadow-emerald-900/25 sm:p-6',

@@ -323,7 +323,6 @@ export default function ClinicFacilityDetailView({
           <h3 className="text-sm font-bold text-amber-950">Remove departments</h3>
           <p className="mt-1 text-xs text-amber-900">
             Select one or more departments to remove. Foundation departments cannot be removed.
-            Removing Billing also removes Revenue Office.
           </p>
 
           <div className="mt-3 max-h-56 space-y-2 overflow-y-auto rounded-lg border border-amber-200 bg-white p-3">

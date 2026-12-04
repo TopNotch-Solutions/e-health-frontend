@@ -57,7 +57,7 @@ export default function MaternityMedicalHistoryPanel({ patientId }) {
         <div>
           <h3 className={c.readOnlyGroupTitle}>Maternity medical history book</h3>
           <p className={`${c.hint} mt-0.5`}>
-            ANC sessions, ward daily records, NICU newborn links, and maternity pathway stops on file.
+            ANC sessions, ward daily records, mother–newborn links, and maternity pathway stops on file.
           </p>
         </div>
         <button
@@ -76,6 +76,24 @@ export default function MaternityMedicalHistoryPanel({ patientId }) {
 
       {open ? (
         <div className="mt-4 border-t border-slate-200 pt-4">
+          {history?.family?.mother || history?.family?.newborns?.length ? (
+            <div className="mb-4 rounded-lg border border-teal-200 bg-teal-50/50 px-3 py-2 text-sm text-slate-800">
+              {history.family.mother ? (
+                <p>
+                  Mother:{' '}
+                  <span className="font-semibold">{history.family.mother.name}</span>
+                  {history.family.mother.patient_number ? ` · ${history.family.mother.patient_number}` : ''}
+                </p>
+              ) : null}
+              {(history.family.newborns || []).map((row) => (
+                <p key={row.id}>
+                  Newborn:{' '}
+                  <span className="font-semibold">{row.child?.name || row.given_name || 'Baby'}</span>
+                  {row.child?.patient_number ? ` · ${row.child.patient_number}` : ''}
+                </p>
+              ))}
+            </div>
+          ) : null}
           <MaternityMedicalHistoryBook
             patient={patient}
             history={history}

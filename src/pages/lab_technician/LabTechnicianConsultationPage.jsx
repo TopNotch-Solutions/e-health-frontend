@@ -271,7 +271,7 @@ export default function LabTechnicianConsultationPage() {
               <p className={c.hint}>Loading request…</p>
             </div>
           ) : detailError ? (
-            <div className={c.idle} role="region" aria-label="Laboratory workspace">
+            <div className={c.idlePanel} role="region" aria-label="Laboratory workspace">
               <p className={`${c.hint} text-red-600`} role="alert">
                 {detailError}
               </p>
@@ -280,7 +280,7 @@ export default function LabTechnicianConsultationPage() {
               </button>
             </div>
           ) : showLabWorkspace ? (
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            <div className={c.workspace}>
               <div className={`${c.banner} shrink-0`}>
                 <div>
                   <span className={c.bannerLabel}>Patient</span>
@@ -315,7 +315,7 @@ export default function LabTechnicianConsultationPage() {
               </div>
             </div>
           ) : (
-            <div className={c.idle} role="region" aria-label="Laboratory workspace">
+            <div className={c.idlePanel} role="region" aria-label="Laboratory workspace">
               <p className={c.hint}>Unable to display this request.</p>
               <button type="button" className={`${c.btnSecondary} mt-4`} onClick={handleReturnToQueue}>
                 Back to queue

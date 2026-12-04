@@ -89,6 +89,7 @@ export function formatVitalsLine(vitals) {
   if (vitals.pulse_rate != null) parts.push(`Pulse ${vitals.pulse_rate}`);
   if (vitals.respiratory_rate != null) parts.push(`RR ${vitals.respiratory_rate}`);
   if (vitals.oxygen_saturation != null) parts.push(`SpO₂ ${vitals.oxygen_saturation}%`);
+  if (vitals.blood_glucose != null) parts.push(`Glucose ${vitals.blood_glucose}`);
   if (vitals.weight != null) parts.push(`${vitals.weight} kg`);
   return parts.length ? parts.join(' · ') : null;
 }

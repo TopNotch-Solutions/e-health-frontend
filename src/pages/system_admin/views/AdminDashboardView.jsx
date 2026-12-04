@@ -131,12 +131,9 @@ export default function AdminDashboardView({
 
       <div className={c.sectionPanel}>
         <h3 className={c.cardTitle}>Quick actions</h3>
-        <p className={c.cardDesc}>Manage facilities and staff across the network.</p>
+        <p className={c.cardDesc}>Manage staff across the network.</p>
         <div className="mt-4 flex flex-wrap gap-2">
-          <button type="button" className={c.btnPrimary} onClick={() => onNavigate('facilities')}>
-            Manage facilities
-          </button>
-          <button type="button" className={c.btnSecondary} onClick={() => onNavigate('employees')}>
+          <button type="button" className={c.btnPrimary} onClick={() => onNavigate('employees')}>
             Manage employees
           </button>
           <button type="button" className={c.btnSecondary} onClick={() => onNavigate('admins')}>

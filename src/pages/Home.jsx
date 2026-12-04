@@ -11,6 +11,7 @@ const ROLE_PATHS = [
   ['pharmacist', 'Pharmacist'],
   ['pharmacy_supervisor', 'Pharmacy supervisor'],
   ['lab_technician', 'Lab technician'],
+  ['blood_room', 'Blood Room'],
   ['laboratory_supervisor', 'Laboratory supervisor'],
   ['radiologist', 'Radiologist'],
   ['radiologist_supervisor', 'Radiologist supervisor'],

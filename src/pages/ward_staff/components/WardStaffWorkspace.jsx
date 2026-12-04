@@ -1,7 +1,9 @@
-import { confirmPatientArrival } from '../../../api/ward';
+import { useState } from 'react';
+import { confirmPatientArrival, dischargeWardPatient } from '../../../api/ward';
 import { confirmAction } from '../../../utils/confirmAction';
 import { EQUIPMENT_MODES } from '../../../constants/admitTransportChecklist';
 import { wst } from '../styles/wardStaffClasses';
+import WardDischargePanel from './WardDischargePanel';
 
 function equipmentLabel(value) {
   return EQUIPMENT_MODES.find((m) => m.value === value)?.label || value || '—';
@@ -40,6 +42,9 @@ export default function WardStaffWorkspace({
   const critical = transport?.critical_notes?.trim() || '';
 
   const patientName = [patient.first_name, patient.last_name].filter(Boolean).join(' ').trim() || 'Patient';
+  const isAdmitted = admission?.status === 'admitted';
+  const [dischargeNotes, setDischargeNotes] = useState('');
+  const [dischargeError, setDischargeError] = useState('');
 
   async function handleConfirmArrival() {
     if (!admission?.id) return;
@@ -63,6 +68,35 @@ export default function WardStaffWorkspace({
       onDone();
     } catch (err) {
       onActionError(err.message || 'Could not confirm arrival');
+    } finally {
+      setActionLoading(false);
+    }
+  }
+
+  async function handleDischarge() {
+    if (!admission?.id) return;
+    const notes = dischargeNotes.trim();
+    if (!notes) {
+      setDischargeError('Discharge notes are required');
+      return;
+    }
+    if (!(await confirmAction({
+      title: 'Discharge patient?',
+      text: `Discharge ${patientName} from the ward and complete the visit?`,
+      icon: 'warning',
+      confirmButtonText: 'Discharge',
+    }))) return;
+
+    setActionLoading(true);
+    onActionError('');
+    try {
+      const result = await dischargeWardPatient(admission.id, { discharge_notes: notes });
+      const routed = result?.routedToBilling ? ' Sent to billing.' : '';
+      onToast(`${patientName} discharged.${routed}`);
+      await onRefreshQueue();
+      onDone();
+    } catch (err) {
+      onActionError(err.message || 'Could not discharge patient');
     } finally {
       setActionLoading(false);
     }
@@ -178,19 +212,37 @@ export default function WardStaffWorkspace({
         </section>
       ) : null}
 
-      <section className={wst.sectionPanel} aria-labelledby="ws-confirm-heading">
-        <h3 id="ws-confirm-heading" className={wst.sectionTitle}>
-          Confirm arrival
-        </h3>
-        <button
-          type="button"
-          className={`${wst.btnPrimary} mt-4`}
-          disabled={actionLoading}
-          onClick={handleConfirmArrival}
-        >
-          {actionLoading ? 'Saving…' : 'Confirm patient arrival'}
-        </button>
-      </section>
+      {!isAdmitted ? (
+        <section className={wst.sectionPanel} aria-labelledby="ws-confirm-heading">
+          <h3 id="ws-confirm-heading" className={wst.sectionTitle}>
+            Confirm arrival
+          </h3>
+          <button
+            type="button"
+            className={`${wst.btnPrimary} mt-4`}
+            disabled={actionLoading}
+            onClick={handleConfirmArrival}
+          >
+            {actionLoading ? 'Saving…' : 'Confirm patient arrival'}
+          </button>
+        </section>
+      ) : (
+        <section className={wst.sectionPanel} aria-labelledby="ws-discharge-heading">
+          <h3 id="ws-discharge-heading" className={wst.sectionTitle}>
+            Discharge
+          </h3>
+          <WardDischargePanel
+            dischargeNotes={dischargeNotes}
+            onNotesChange={(value) => {
+              setDischargeNotes(value);
+              setDischargeError('');
+            }}
+            error={dischargeError}
+            actionLoading={actionLoading}
+            onDischarge={handleDischarge}
+          />
+        </section>
+      )}
     </div>
   );
 }

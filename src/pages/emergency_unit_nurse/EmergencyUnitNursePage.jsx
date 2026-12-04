@@ -177,7 +177,7 @@ export default function EmergencyUnitNursePage() {
           {!workspaceActive ? (
             <div className={c.idle}><QueueEmptyIcon /><h3 className={c.idleTitle}>No patient selected</h3><p className={c.idleText}>Combines parameter nurse, screening nurse, and emergency triage. Patients arrive from Front Office or other clinic routes.</p></div>
           ) : (
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            <div className={c.workspace}>
               <div className={`${c.banner} shrink-0`}>
                 <div><span className={c.bannerLabel}>Active patient</span><strong className={c.bannerValue}>{activePatient.name}</strong></div>
                 <div><span className={c.bannerLabel}>Demographics</span><strong className={c.bannerValue}>{activePatient.sexAge}</strong></div>

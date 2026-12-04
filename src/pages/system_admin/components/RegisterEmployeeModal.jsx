@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getAdminRoles } from '../../../api/admin';
 import { getApiBase } from '../../../api/client';
+import { validateNamibiaMobile } from '../../../utils/namibiaPhone';
 import { admin as c, facilityTypeLabel, isOperationalFacility } from '../styles/adminClasses';
 
 const EMPTY = {
   first_name: '',
   last_name: '',
   email: '',
+  phone: '',
   role_id: '',
   facility_id: '',
 };
@@ -22,6 +24,7 @@ export default function RegisterEmployeeModal({
   const [roles, setRoles] = useState([]);
   const [rolesLoading, setRolesLoading] = useState(false);
   const [rolesError, setRolesError] = useState('');
+  const [phoneError, setPhoneError] = useState('');
 
   const selectedFacility = useMemo(
     () => facilities.find((f) => f.id === form.facility_id),
@@ -37,7 +40,10 @@ export default function RegisterEmployeeModal({
   }, [roles]);
 
   useEffect(() => {
-    if (open) setForm(EMPTY);
+    if (open) {
+      setForm(EMPTY);
+      setPhoneError('');
+    }
   }, [open]);
 
   useEffect(() => {
@@ -80,12 +86,22 @@ export default function RegisterEmployeeModal({
 
   if (!open) return null;
 
-  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+  const set = (key) => (e) => {
+    const value = e.target.value;
+    setForm((f) => ({ ...f, [key]: value }));
+    if (key === 'phone') setPhoneError('');
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const phoneMsg = validateNamibiaMobile(form.phone, { label: 'staff phone number' });
+    if (phoneMsg) {
+      setPhoneError(phoneMsg);
+      return;
+    }
     await onSubmit({
       ...form,
+      phone: form.phone.trim(),
       role_id: parseInt(form.role_id, 10),
     });
   };
@@ -103,10 +119,10 @@ export default function RegisterEmployeeModal({
         </h2>
         <p className={c.modalSub}>
           {isClinic
-            ? 'All new employees receive the temporary password Demo123! (clinic roles only at clinic facilities). Maternity roles are hospital-only.'
+            ? 'A strong 12-character password is generated and sent by SMS to the staff phone number (clinic roles only at clinic facilities). Maternity roles are hospital-only.'
             : isHospital
-              ? 'All new employees receive the temporary password Demo123! Hospital and maternity roles are available here.'
-              : 'Select a facility first. All new employees receive the temporary password Demo123!'}
+              ? 'A strong 12-character password is generated and sent by SMS to the staff phone number. Hospital and maternity roles are available here.'
+              : 'Select a facility first. A strong 12-character password will be generated and sent by SMS to the staff phone number.'}
         </p>
 
         <form className="mt-5 space-y-4" onSubmit={handleSubmit}>
@@ -129,6 +145,33 @@ export default function RegisterEmployeeModal({
               Email
             </label>
             <input id="emp-email" type="email" className={c.input} value={form.email} onChange={set('email')} required />
+          </div>
+          <div>
+            <label className={c.label} htmlFor="emp-phone">
+              Phone number
+            </label>
+            <input
+              id="emp-phone"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              className={c.input}
+              value={form.phone}
+              onChange={set('phone')}
+              placeholder="0812345678 or +264812345678"
+              required
+              aria-invalid={phoneError ? 'true' : 'false'}
+              aria-describedby={phoneError ? 'emp-phone-error' : 'emp-phone-hint'}
+            />
+            {phoneError ? (
+              <p id="emp-phone-error" className="mt-2 text-sm font-medium text-red-700" role="alert">
+                {phoneError}
+              </p>
+            ) : (
+              <p id="emp-phone-hint" className="mt-2 text-sm text-slate-500">
+                Namibian mobile: 10 digits starting with 0, or +264… (prefixes include 81 and 85). Login details are sent by SMS.
+              </p>
+            )}
           </div>
           <div>
             <label className={c.label} htmlFor="emp-facility">

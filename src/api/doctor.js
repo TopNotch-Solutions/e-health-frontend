@@ -88,6 +88,13 @@ export function clinicTransferEmergencyUnit(body) {
   });
 }
 
+export function clinicSendToBloodRoom(body) {
+  return apiRequest(`${BASE}/clinic/blood-room`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+}
+
 export function clinicTransferBookingRoom(body) {
   return apiRequest(`${BASE}/clinic/booking-room`, {
     method: 'POST',

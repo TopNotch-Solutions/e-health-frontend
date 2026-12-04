@@ -44,6 +44,13 @@ export function admitHospitalOutpatientPatient(body) {
   });
 }
 
+export function routeHospitalOutpatientToDoctor(body) {
+  return apiRequest('/api/v1/hospital-outpatient/route-doctor', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+}
+
 export function dischargeHospitalOutpatientPatient(body) {
   return apiRequest('/api/v1/hospital-outpatient/discharge', {
     method: 'POST',

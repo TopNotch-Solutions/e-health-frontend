@@ -8,6 +8,7 @@ import HospitalOutpatientTopbar from './HospitalOutpatientTopbar';
 import ClinicReferralRecordPanel from './ClinicReferralRecordPanel';
 import HospitalOutpatientVitalsForm from './HospitalOutpatientVitalsForm';
 import WardRoutingSection from './WardRoutingSection';
+import DoctorRoutingSection from './DoctorRoutingSection';
 import {
   useHospitalOutpatientQueue,
   useHospitalOutpatientSession,
@@ -16,6 +17,7 @@ import {
   startHospitalOutpatientSession,
   saveHospitalOutpatientVitals,
   admitHospitalOutpatientPatient,
+  routeHospitalOutpatientToDoctor,
   dischargeHospitalOutpatientPatient,
 } from '../../../api/hospitalOutpatient';
 import { releaseQueueEntry } from '../../../api/queue';
@@ -167,6 +169,42 @@ export default function HospitalOutpatientClinicalWorkspace() {
     }
   }
 
+  async function handleSendToDoctor() {
+    if (!workspaceActive || !activeEntry) return;
+    if (!vitalsReady) {
+      const errors = validateOutpatientVitals(form, department);
+      setFieldErrors((prev) => ({ ...prev, ...errors }));
+      setSubmitError(`${vitalsRequiredMessage} before sending to the hospital doctor`);
+      return;
+    }
+
+    const confirmed = await confirmAction({
+      title: 'Send to hospital doctor?',
+      text: `Send ${activeEntry.patientName} to the hospital doctor after emergency triage?`,
+      icon: 'question',
+      confirmButtonText: 'Send to doctor',
+    });
+    if (!confirmed) return;
+
+    setActionLoading(true);
+    setSubmitError('');
+    try {
+      if (!(await ensureVitalsSaved())) return;
+      await routeHospitalOutpatientToDoctor({
+        visit_id: visitId,
+        queue_entry_id: queueEntryId,
+        notes: form.notes?.trim() || form.critical_notes?.trim() || null,
+      });
+      setToast(`${activeEntry.patientName} sent to hospital doctor`);
+      resetWorkspace();
+      await refresh();
+    } catch (err) {
+      setSubmitError(err.message || 'Could not send patient to hospital doctor');
+    } finally {
+      setActionLoading(false);
+    }
+  }
+
   async function handleAdmit() {
     if (!workspaceActive || !activeEntry) return;
     if (!vitalsReady) {
@@ -305,7 +343,7 @@ export default function HospitalOutpatientClinicalWorkspace() {
         <aside className={c.queueAside} aria-label={`${label} queue`}>
           <h2 className={c.queueTitle}>{label} queue</h2>
           <p className={c.queueSub}>
-            Inbound clinic referrals — review consultation, record vitals, then admit or discharge.
+            Inbound clinic referrals — review consultation, record vitals, then send to the hospital doctor, admit, or discharge.
           </p>
 
           {workspaceActive ? (
@@ -374,7 +412,7 @@ export default function HospitalOutpatientClinicalWorkspace() {
           ) : detailLoading ? (
             <p className={nc.hint}>Loading referral record…</p>
           ) : (
-            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-4">
+            <div className={`js-clinical-workspace ${c.formScroll}`}>
               <div className={`${nc.banner} shrink-0`}>
                 <div>
                   <span className={nc.bannerLabel}>Active patient</span>
@@ -405,6 +443,16 @@ export default function HospitalOutpatientClinicalWorkspace() {
                 onFieldChange={onFieldChange}
                 idPrefix={idPrefix}
               />
+
+              {deptConfig.canSendToHospitalDoctor ? (
+                <DoctorRoutingSection
+                  vitalsReady={vitalsReady}
+                  vitalsRequiredMessage={vitalsRequiredMessage}
+                  onSend={handleSendToDoctor}
+                  sending={actionLoading}
+                  idPrefix={idPrefix}
+                />
+              ) : null}
 
               <WardRoutingSection
                 form={form}

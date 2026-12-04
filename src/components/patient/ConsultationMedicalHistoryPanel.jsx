@@ -78,7 +78,7 @@ export default function ConsultationMedicalHistoryPanel({
       </div>
 
       {open ? (
-        <div className="mt-4 border-t border-slate-200 pt-4">
+        <div className="mt-4 min-w-0 overflow-x-hidden border-t border-slate-200 pt-4">
           <MedicalHistoryBook
             patient={patient}
             history={history}

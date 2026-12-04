@@ -2,6 +2,7 @@ import HospitalReferralFields from '../../../components/hospital/HospitalReferra
 import { IntakeInput, IntakeSelect } from '../../nurse/components/IntakeField';
 import { nurse as c } from '../../nurse/styles/nurseClasses';
 import DoctorPrescriptionSection from '../../doctor/components/DoctorPrescriptionSection';
+import DoctorLabOrderSection from '../../doctor/components/DoctorLabOrderSection';
 import {
   CLINIC_DISPOSITIONS,
   dispositionButtonLabel,
@@ -14,6 +15,7 @@ const ROUTING_BTN_STRUCTURE =
 
 const ROUTING_BTN_COLORS = {
   pharmacy: 'bg-teal-600 hover:bg-teal-700 focus:ring-teal-500',
+  blood_room: 'bg-rose-700 hover:bg-rose-800 focus:ring-rose-500',
   follow_up: 'bg-indigo-600 hover:bg-indigo-700 focus:ring-indigo-500',
   booking_room: 'bg-amber-700 hover:bg-amber-800 focus:ring-amber-500',
   emergency_unit: 'bg-rose-600 hover:bg-rose-700 focus:ring-rose-500',
@@ -38,6 +40,13 @@ export default function ClinicDispositionSection({
   fieldErrors,
   onDispositionChange,
   onFollowUpDateChange,
+  selectedLabTests,
+  onToggleLabTest,
+  labClinicalNotes,
+  onLabClinicalNotesChange,
+  labEmergency,
+  onLabEmergencyChange,
+  labError,
   onSubmit,
   actionLoading,
   canSubmitDisposition,
@@ -68,8 +77,9 @@ export default function ClinicDispositionSection({
         Disposition &amp; routing
       </h3>
       <p className="mt-1 text-sm text-slate-500">
-        Route to pharmacy, schedule a follow-up, or transfer to the Booking Room. You may add
-        medications with follow-up or Booking Room dispositions.
+        {form.disposition === 'pharmacy' || form.disposition === 'blood_room'
+          ? 'Complete diagnosis, then route the patient. After Blood Room return, prescribe and send to pharmacy when ready.'
+          : 'Route to pharmacy, Blood Room, a follow-up, or the Booking Room. You may add medications with follow-up or Booking Room dispositions.'}
       </p>
 
       {!unlocked ? (
@@ -122,6 +132,20 @@ export default function ClinicDispositionSection({
               hideSubmitButton
             />
           </>
+        ) : null}
+
+        {form.disposition === 'blood_room' ? (
+          <DoctorLabOrderSection
+            selectedTests={selectedLabTests || []}
+            onToggleTest={onToggleLabTest}
+            labClinicalNotes={labClinicalNotes}
+            onLabClinicalNotesChange={onLabClinicalNotesChange}
+            labEmergency={labEmergency}
+            onLabEmergencyChange={onLabEmergencyChange}
+            actionLoading={actionLoading}
+            labError={labError}
+            hideSubmitButton
+          />
         ) : null}
 
         {form.disposition === 'booking_room' ? (

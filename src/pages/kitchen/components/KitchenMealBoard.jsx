@@ -160,7 +160,7 @@ export default function KitchenMealBoard({
           <button
             key={tab.id}
             type="button"
-            className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${
+            className={`min-h-11 rounded-lg px-3 py-1.5 text-sm font-semibold sm:min-h-0 ${
               activeTab === tab.id
                 ? 'bg-teal-700 text-white'
                 : 'bg-white text-slate-700 ring-1 ring-slate-200'

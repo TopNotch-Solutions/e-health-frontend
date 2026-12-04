@@ -347,7 +347,7 @@ export default function PediatricCornerPage() {
               </p>
             </div>
           ) : showIneligibleWorkspace ? (
-            <div className={c.idle} role="region">
+            <div className={c.idlePanel} role="region">
               <h3 className={c.idleTitle}>Patient not eligible</h3>
               <p className="mt-3 text-sm text-red-700" role="alert">
                 {eligibility?.message || 'This patient cannot be seen in Pediatric Corner.'}
@@ -362,7 +362,7 @@ export default function PediatricCornerPage() {
               </button>
             </div>
           ) : (
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            <div className={c.workspace}>
               <div className={`${c.banner} shrink-0`}>
                 <div>
                   <span className={c.bannerLabel}>Active patient</span>

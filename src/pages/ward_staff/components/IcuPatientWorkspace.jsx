@@ -5,9 +5,11 @@ import {
   saveIcuDailyRecord,
   transferIcuToGeneralWard,
   transferIcuToMortuary,
+  dischargeWardPatient,
 } from '../../../api/ward';
 import { confirmAction, confirmIcuDailySave } from '../../../utils/confirmAction';
 import { wst } from '../styles/wardStaffClasses';
+import WardDischargePanel from './WardDischargePanel';
 import IcuVitalsForm, { EMPTY_ICU_VITALS } from './IcuVitalsForm';
 import IcuDispositionPorterFields, {
   buildPorterTransportPayload,
@@ -71,6 +73,8 @@ export default function IcuPatientWorkspace({
   const [vitalsErrors, setVitalsErrors] = useState({});
   const [porterErrors, setPorterErrors] = useState({});
   const [mortuaryErrors, setMortuaryErrors] = useState({});
+  const [dischargeNotes, setDischargeNotes] = useState('');
+  const [dischargeError, setDischargeError] = useState('');
 
   const loadRecords = useCallback(async () => {
     if (!admission?.id) return;
@@ -239,6 +243,35 @@ export default function IcuPatientWorkspace({
       onDone();
     } catch (err) {
       onActionError(err.message || 'Could not request mortuary transfer');
+    } finally {
+      setActionLoading(false);
+    }
+  }
+
+  async function handleDischarge() {
+    if (!admission?.id) return;
+    const notes = dischargeNotes.trim();
+    if (!notes) {
+      setDischargeError('Discharge notes are required');
+      return;
+    }
+    if (!(await confirmAction({
+      title: 'Discharge from ICU?',
+      text: `Discharge ${patientName} from ICU and complete the visit?`,
+      icon: 'warning',
+      confirmButtonText: 'Discharge',
+    }))) return;
+
+    setActionLoading(true);
+    onActionError('');
+    try {
+      const result = await dischargeWardPatient(admission.id, { discharge_notes: notes });
+      const routed = result?.routedToBilling ? ' Sent to billing.' : '';
+      onToast(`${patientName} discharged.${routed}`);
+      await onRefreshQueue();
+      onDone();
+    } catch (err) {
+      onActionError(err.message || 'Could not discharge patient');
     } finally {
       setActionLoading(false);
     }
@@ -462,6 +495,19 @@ export default function IcuPatientWorkspace({
             Request transport to mortuary
           </button>
         </div>
+
+        <WardDischargePanel
+          dischargeNotes={dischargeNotes}
+          onNotesChange={(value) => {
+            setDischargeNotes(value);
+            setDischargeError('');
+          }}
+          error={dischargeError}
+          locked={!hasTodayRecord}
+          lockedMessage="Save today's daily record before discharging."
+          actionLoading={actionLoading}
+          onDischarge={handleDischarge}
+        />
       </section>
     </div>
   );

@@ -5,16 +5,16 @@ import { greenCard, greenOn } from '../../styles/cardSurfaces';
 export const ex = {
   ...base,
   topbar,
-  body: 'mx-auto flex w-full min-h-0 max-w-[1600px] flex-1 flex-col overflow-hidden lg:flex-row',
+  body: 'mx-auto flex w-full min-h-0 min-w-0 max-w-[1600px] flex-1 flex-col overflow-hidden lg:flex-row',
   sidebar:
-    'flex min-h-0 w-full shrink-0 flex-col border-b border-slate-200 bg-white px-4 py-5 sm:px-5 lg:w-[17rem] lg:max-w-xs lg:border-b-0 lg:border-r lg:py-6',
-  sidebarTitle: 'text-lg font-bold tracking-tight text-slate-900',
-  sidebarSub: 'mt-0.5 text-sm text-slate-500',
+    'flex max-h-[42vh] min-h-0 w-full shrink-0 flex-col overflow-hidden border-b border-slate-200 bg-white px-3 py-3 sm:px-5 lg:max-h-none lg:w-[17rem] lg:max-w-xs lg:border-b-0 lg:border-r lg:px-5 lg:py-6',
+  sidebarTitle: 'text-base font-bold tracking-tight text-slate-900 lg:text-lg',
+  sidebarSub: 'mt-0.5 hidden text-sm text-slate-500 sm:block',
   sidebarGroup:
-    'mt-4 text-[0.65rem] font-bold uppercase tracking-wide text-teal-800/80 first:mt-2',
-  navList: 'mt-1.5 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pb-2',
+    'mt-4 hidden text-[0.65rem] font-bold uppercase tracking-wide text-teal-800/80 first:mt-2 lg:block',
+  navList: 'mt-1.5 flex min-h-0 flex-1 flex-row gap-1 overflow-x-auto overflow-y-hidden pb-1 lg:flex-col lg:overflow-y-auto lg:overflow-x-hidden lg:pb-2',
   navItem:
-    'flex w-full items-center gap-2.5 rounded-lg border border-transparent px-3 py-2 text-left text-xs font-semibold text-slate-600 transition hover:border-teal-200 hover:bg-teal-50/50 hover:text-teal-900 sm:text-sm',
+    'flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-transparent px-3 py-2 text-left text-xs font-semibold text-slate-600 transition hover:border-teal-200 hover:bg-teal-50/50 hover:text-teal-900 sm:text-sm lg:w-full lg:gap-2.5',
   navItemActive:
     'border-teal-500 bg-teal-50 text-teal-900 ring-1 ring-teal-500/25 shadow-sm',
   main: 'flex min-h-0 flex-1 flex-col overflow-hidden bg-slate-50 p-3 sm:p-4',

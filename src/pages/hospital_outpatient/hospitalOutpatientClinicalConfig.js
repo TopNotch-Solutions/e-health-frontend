@@ -79,16 +79,17 @@ const DEPARTMENT_CONFIG = {
   hospital_emergency_unit: {
     vitalsTitle: 'Emergency unit vitals',
     vitalsHint:
-      'Record blood pressure, respiratory rate, GCS, oxygen saturation, and heart rate — they are saved when you admit to a ward or discharge.',
+      'Record blood pressure, respiratory rate, GCS, oxygen saturation, and heart rate — they are saved when you send the patient to the hospital doctor, admit to a ward, or discharge.',
     vitalsRequiredMessage:
       'Enter blood pressure, respiratory rate, GCS, oxygen saturation, and heart rate',
     criticalHint:
       'Mark if the patient needs urgent ICU care. ICU admission is recommended when beds are available.',
+    canSendToHospitalDoctor: true,
     sessionTitle: 'Active emergency unit session',
     sessionMessage:
-      'Review the referring consultation, capture vitals, then route to a ward or discharge.',
+      'Review the referring consultation, capture vitals, then send the patient to the hospital doctor — or admit / discharge.',
     idleText:
-      'Select a referred patient from the queue. The referring clinic consultation will be shown, then record blood pressure, respiratory rate, GCS, oxygen saturation, and heart rate before admitting to ICU, specialized inpatient, or surgical complex — or discharge the patient to complete the visit.',
+      'Select a referred patient from the queue. Capture vitals, then send the patient to the hospital doctor. The doctor admits to a ward or you may still admit or discharge from here.',
     dischargeConfirmText: (name) =>
       `Complete the emergency unit consultation and discharge ${name}?`,
     fields: [

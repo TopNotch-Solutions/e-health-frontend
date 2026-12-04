@@ -5,9 +5,11 @@ import {
   saveSurgicalComplexDailyRecord,
   transferSurgicalComplexToMortuary,
   transferSurgicalComplexToWard,
+  dischargeWardPatient,
 } from '../../../api/ward';
 import { confirmAction, confirmSurgicalComplexDailySave } from '../../../utils/confirmAction';
 import { wst } from '../styles/wardStaffClasses';
+import WardDischargePanel from './WardDischargePanel';
 import SurgicalComplexVitalsForm, { EMPTY_SC_VITALS } from './SurgicalComplexVitalsForm';
 import IcuDispositionPorterFields, {
   buildPorterTransportPayload,
@@ -73,6 +75,8 @@ export default function SurgicalComplexPatientWorkspace({
   const [vitalsErrors, setVitalsErrors] = useState({});
   const [porterErrors, setPorterErrors] = useState({});
   const [mortuaryErrors, setMortuaryErrors] = useState({});
+  const [dischargeNotes, setDischargeNotes] = useState('');
+  const [dischargeError, setDischargeError] = useState('');
 
   const loadRecords = useCallback(async () => {
     if (!admission?.id) return;
@@ -246,6 +250,35 @@ export default function SurgicalComplexPatientWorkspace({
     }
   }
 
+  async function handleDischarge() {
+    if (!admission?.id) return;
+    const notes = dischargeNotes.trim();
+    if (!notes) {
+      setDischargeError('Discharge notes are required');
+      return;
+    }
+    if (!(await confirmAction({
+      title: 'Discharge from surgical complex?',
+      text: `Discharge ${patientName} from the surgical complex and complete the visit?`,
+      icon: 'warning',
+      confirmButtonText: 'Discharge',
+    }))) return;
+
+    setActionLoading(true);
+    onActionError('');
+    try {
+      const result = await dischargeWardPatient(admission.id, { discharge_notes: notes });
+      const routed = result?.routedToBilling ? ' Sent to billing.' : '';
+      onToast(`${patientName} discharged.${routed}`);
+      await onRefreshQueue();
+      onDone();
+    } catch (err) {
+      onActionError(err.message || 'Could not discharge patient');
+    } finally {
+      setActionLoading(false);
+    }
+  }
+
   const targetLabel = TRANSFER_WARD_OPTIONS.find((o) => o.value === transferTarget)?.label || 'Ward';
 
   return (
@@ -399,6 +432,19 @@ export default function SurgicalComplexPatientWorkspace({
             Request transport to mortuary
           </button>
         </div>
+
+        <WardDischargePanel
+          dischargeNotes={dischargeNotes}
+          onNotesChange={(value) => {
+            setDischargeNotes(value);
+            setDischargeError('');
+          }}
+          error={dischargeError}
+          locked={!hasTodayRecord}
+          lockedMessage="Save today's daily record before discharging."
+          actionLoading={actionLoading}
+          onDischarge={handleDischarge}
+        />
       </section>
     </div>
   );

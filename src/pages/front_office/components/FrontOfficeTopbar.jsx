@@ -5,7 +5,7 @@ import { topbar } from '../styles/frontOfficeClasses';
 import AppBrand from '../../../components/brand/AppBrand';
 
 const navLink =
-  'rounded-lg px-3 py-1.5 text-sm font-semibold text-slate-600 transition hover:bg-teal-50 hover:text-teal-800';
+  'inline-flex min-h-11 items-center rounded-lg px-3 py-1.5 text-sm font-semibold text-slate-600 transition hover:bg-teal-50 hover:text-teal-800 sm:min-h-0';
 const navActive = 'bg-teal-50 text-teal-800 ring-1 ring-teal-200';
 
 /**

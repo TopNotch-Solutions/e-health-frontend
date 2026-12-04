@@ -2,6 +2,7 @@ import { validateRefusalDischargeReason } from '../../utils/dischargeDocumentati
 
 export const CLINIC_DISPOSITIONS = [
   { value: 'pharmacy', label: 'Pharmacy' },
+  { value: 'blood_room', label: 'Blood Room (collection & laboratory)' },
   { value: 'follow_up', label: 'Follow-up appointment' },
   { value: 'booking_room', label: 'Booking Room' },
   { value: 'emergency_unit', label: 'Emergency Unit' },
@@ -72,6 +73,7 @@ export function dispositionButtonLabel(form, loading, hasPrescription = false, a
       ? 'Prescribe & transfer to Booking Room'
       : 'Transfer to Booking Room';
   }
+  if (form.disposition === 'blood_room') return 'Send to Blood Room';
   if (form.disposition === 'emergency_unit') return 'Transfer to Emergency Unit';
   return 'Complete disposition';
 }

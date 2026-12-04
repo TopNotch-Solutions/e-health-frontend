@@ -20,9 +20,10 @@ export function getClinicalMedicalHistory(patientId) {
   return apiRequest(`/api/v1/patients/${patientId}/clinical-medical-history`);
 }
 
-export function getMedicalCard(patientId, { visit_id } = {}) {
+export function getMedicalCard(patientId, { visit_id, exclude_payment } = {}) {
   const q = new URLSearchParams();
   if (visit_id) q.set('visit_id', visit_id);
+  if (exclude_payment) q.set('exclude_payment', '1');
   const qs = q.toString();
   return apiRequest(`/api/v1/patients/${patientId}/medical-card${qs ? `?${qs}` : ''}`);
 }

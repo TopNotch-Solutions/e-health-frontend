@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { confirmAction } from '../../utils/confirmAction';
 import { getStoredUser } from '../../api/authSession';
 import {
-  createAdminFacility,
   createAdminSystemAdmin,
   createAdminUser,
   getAdminAuditLogs,
@@ -23,16 +22,12 @@ import {
 import AddIcd10Modal from './components/AddIcd10Modal';
 import AdminSidebar from './components/AdminSidebar';
 import AdminTopbar from './components/AdminTopbar';
-import CreateFacilityModal from './components/CreateFacilityModal';
 import RegisterEmployeeModal from './components/RegisterEmployeeModal';
 import RegisterSystemAdminModal from './components/RegisterSystemAdminModal';
 import TransferEmployeeModal from './components/TransferEmployeeModal';
 import { admin as c } from './styles/adminClasses';
 import AdminDashboardView from './views/AdminDashboardView';
 import EmployeeManagementView from './views/EmployeeManagementView';
-import FacilityManagementView from './views/FacilityManagementView';
-import ClinicFacilityDetailView from './views/ClinicFacilityDetailView';
-import BillingPricesView from './views/BillingPricesView';
 import SystemAdminManagementView from './views/SystemAdminManagementView';
 import Icd10ManagementView from './views/Icd10ManagementView';
 import PatientRecordsView from './views/PatientRecordsView';
@@ -77,11 +72,6 @@ export default function SystemAdminPage() {
   const [dashboardFacilityFilter, setDashboardFacilityFilter] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
 
-  const [facilityModalOpen, setFacilityModalOpen] = useState(false);
-  const [selectedFacility, setSelectedFacility] = useState(null);
-  const [selectedPricingFacility, setSelectedPricingFacility] = useState(null);
-  const [pricingView, setPricingView] = useState('home');
-  const [selectedDepartmentKey, setSelectedDepartmentKey] = useState(null);
   const [employeeModalOpen, setEmployeeModalOpen] = useState(false);
   const [adminModalOpen, setAdminModalOpen] = useState(false);
   const [transferModalOpen, setTransferModalOpen] = useState(false);
@@ -262,30 +252,21 @@ export default function SystemAdminPage() {
     return () => clearTimeout(t);
   }, [adminSearch, section, loadSystemAdmins]);
 
-  const handleCreateFacility = async (form) => {
-    setSubmitting(true);
-    try {
-      await createAdminFacility(form);
-      setFacilityModalOpen(false);
-      setToast('Facility created successfully.');
-      const facs = await getAdminFacilities();
-      setFacilities(facs || []);
-      await loadDashboard();
-    } catch (err) {
-      setToast(err.message || 'Could not create facility');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   const handleRegisterEmployee = async (form) => {
     setSubmitting(true);
     try {
       const created = await createAdminUser(form);
       setEmployeeModalOpen(false);
       let msg = `${created.first_name} ${created.last_name} registered.`;
-      if (created.temporary_password) {
+      if (created.sms_sent) {
+        msg += ` Login password sent by SMS to ${created.phone || form.phone}.`;
+      } else if (created.temporary_password) {
         msg += ` Temporary password: ${created.temporary_password}`;
+        if (created.sms_error) {
+          msg += ` (SMS failed: ${created.sms_error})`;
+        } else {
+          msg += ' (SMS gateway not configured — share this password securely.)';
+        }
       }
       setToast(msg);
       await loadEmployees();
@@ -435,45 +416,6 @@ export default function SystemAdminPage() {
         onNavigate={setSection}
       />
     );
-  } else if (section === 'facilities') {
-    content = selectedFacility ? (
-      <ClinicFacilityDetailView
-        facilityId={selectedFacility.id}
-        facilityName={selectedFacility.name}
-        facilityType={selectedFacility.type}
-        selectedDepartmentKey={selectedDepartmentKey}
-        onBack={() => {
-          setSelectedFacility(null);
-          setSelectedDepartmentKey(null);
-        }}
-        onOpenDepartment={setSelectedDepartmentKey}
-        onBackFromDepartment={() => setSelectedDepartmentKey(null)}
-      />
-    ) : (
-      <FacilityManagementView
-        facilities={facilities}
-        loading={loading}
-        onCreateClick={() => setFacilityModalOpen(true)}
-        onSelectFacility={(facility) => {
-          setSelectedFacility(facility);
-          setSelectedDepartmentKey(null);
-        }}
-      />
-    );
-  } else if (section === 'prices') {
-    content = (
-      <BillingPricesView
-        facilities={facilities}
-        loading={loading}
-        view={pricingView}
-        selectedFacility={selectedPricingFacility}
-        onViewChange={(next) => {
-          setPricingView(next);
-          if (next === 'home') setSelectedPricingFacility(null);
-        }}
-        onSelectFacility={setSelectedPricingFacility}
-      />
-    );
   } else if (section === 'employees') {
     content = (
       <EmployeeManagementView
@@ -575,29 +517,13 @@ export default function SystemAdminPage() {
       <div className={c.body}>
         <AdminSidebar
           activeSection={section}
-          onSectionChange={(next) => {
-            setSection(next);
-            if (next !== 'facilities') {
-              setSelectedFacility(null);
-              setSelectedDepartmentKey(null);
-            }
-            if (next !== 'prices') {
-              setSelectedPricingFacility(null);
-              setPricingView('home');
-            }
-          }}
+          onSectionChange={setSection}
         />
         <main className={c.main}>
           <div className={c.mainScroll}>{content}</div>
         </main>
       </div>
 
-      <CreateFacilityModal
-        open={facilityModalOpen}
-        onClose={() => setFacilityModalOpen(false)}
-        onSubmit={handleCreateFacility}
-        submitting={submitting}
-      />
       <RegisterEmployeeModal
         open={employeeModalOpen}
         onClose={() => setEmployeeModalOpen(false)}

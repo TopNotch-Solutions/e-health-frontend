@@ -51,13 +51,10 @@ export default function SystemSettingsView({ auditLogs, loading, onRefresh }) {
         <h3 className={c.cardTitle}>Configuration</h3>
         <ul className="mt-3 space-y-2 text-sm text-emerald-50">
           <li>
-            System administrators operate nationally — they manage all state hospitals and clinics,
-            including staff onboarding, transfers, and facility registration.
+            System administrators operate nationally — they manage staff onboarding and transfers across facilities.
           </li>
           <li>Employee lifecycle: accounts are inactivated, never deleted from the system.</li>
           <li>Facilities: hospital, clinic, and health center types are supported nationally.</li>
-          <li>National clinic and hospital prices are managed from Billing Prices, with optional per-facility overrides and full change history.</li>
-          <li>Billing shifts and payment collection remain managed on-site by billing clerks and the revenue office.</li>
         </ul>
       </div>
 

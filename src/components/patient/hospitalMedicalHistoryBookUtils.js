@@ -16,6 +16,7 @@ const WARD_TYPE_LABELS = {
 
 const HOSPITAL_OUTPATIENT_DISPOSITION_LABELS = {
   admit: 'Admitted to ward',
+  hospital_doctor: 'Sent to hospital doctor',
   discharge: 'Discharged from hospital outpatient',
 };
 

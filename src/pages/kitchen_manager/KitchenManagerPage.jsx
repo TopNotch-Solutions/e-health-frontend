@@ -29,7 +29,7 @@ export default function KitchenManagerPage() {
         moduleTag="Kitchen manager · Operations"
       />
       <main className={`${c.main} !max-w-none`}>
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <div className="js-clinical-workspace flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
           <header className="mb-4">
             <h1 className="text-xl font-bold text-slate-900">Today&apos;s meal board</h1>
             <p className="mt-1 text-sm text-slate-600">

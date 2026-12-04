@@ -21,7 +21,7 @@ export const greenOn = {
 
 /** Table chrome for green card containers. */
 export const greenTable = {
-  wrap: `${greenCard} overflow-x-auto`,
+  wrap: `${greenCard} max-w-full overflow-x-auto`,
   table: 'min-w-full divide-y divide-white/10 text-sm',
   th: 'bg-white/10 px-4 py-3 text-left text-xs font-bold uppercase tracking-wide text-emerald-100',
   td: 'px-4 py-3 text-white',

@@ -13,17 +13,17 @@ export default function EmergencyUnitDoctorTopbar({ doctorLabel, initials, live,
           <span className="text-sm font-medium text-slate-500">Emergency Unit Doctor · Advanced assessment</span>
         </div>
         {onViewModeChange ? (
-          <nav className="flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs font-semibold" aria-label="Workspace mode">
+          <nav className="flex w-full rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs font-semibold sm:w-auto" aria-label="Workspace mode">
             <button
               type="button"
-              className={`rounded-md px-3 py-1.5 ${viewMode === 'queue' ? 'bg-white text-teal-800 shadow-sm' : 'text-slate-600'}`}
+              className={`min-h-11 flex-1 rounded-md px-3 py-1.5 sm:min-h-0 sm:flex-none ${viewMode === 'queue' ? 'bg-white text-teal-800 shadow-sm' : 'text-slate-600'}`}
               onClick={() => onViewModeChange('queue')}
             >
               Emergency queue
             </button>
             <button
               type="button"
-              className={`rounded-md px-3 py-1.5 ${viewMode === 'records' ? 'bg-white text-teal-800 shadow-sm' : 'text-slate-600'}`}
+              className={`min-h-11 flex-1 rounded-md px-3 py-1.5 sm:min-h-0 sm:flex-none ${viewMode === 'records' ? 'bg-white text-teal-800 shadow-sm' : 'text-slate-600'}`}
               onClick={() => onViewModeChange('records')}
             >
               Patient records

@@ -9,7 +9,7 @@ export const auth = {
   /** Left / top promo panel — 60% width on large screens */
   heroPanel:
     'flex w-full flex-col justify-between bg-gradient-to-br from-slate-900 via-teal-900 to-teal-800 text-white lg:w-[60%] lg:min-h-0',
-  heroInner: 'flex flex-1 flex-col justify-center p-8 sm:p-10 lg:p-12',
+  heroInner: 'flex flex-1 flex-col justify-center p-6 sm:p-10 lg:p-12',
   heroBrand: 'text-2xl font-bold tracking-tight sm:text-3xl',
   heroKicker: 'mt-6 text-xs font-semibold uppercase tracking-widest text-teal-200/90 sm:mt-8',
   heroTitle: 'mt-2 text-3xl font-bold tracking-tight sm:text-4xl',

@@ -71,11 +71,11 @@ export default function DoctorLabOrderSection({
   return (
     <section className={c.sectionPanel} aria-labelledby="doc-lab-heading">
       <h3 id="doc-lab-heading" className={c.sectionTitle}>
-        Laboratory orders
+        Blood Room orders
       </h3>
       <p className="mt-1 text-sm text-slate-600">
-        Select tests to include when you complete the consultation. Mark as emergency when urgent
-        processing is required.
+        Select tests to send the patient to Blood Room for collection and laboratory analysis.
+        Private patients are charged per test (N$ 0.0 when no tariff is set).
       </p>
 
       <label className="mt-4 flex cursor-pointer items-center gap-2 text-sm font-semibold text-slate-800">
@@ -85,13 +85,13 @@ export default function DoctorLabOrderSection({
           checked={labEmergency}
           onChange={(e) => onLabEmergencyChange(e.target.checked)}
         />
-        Emergency patient (priority laboratory queue)
+        Emergency patient (priority Blood Room queue)
       </label>
 
       <div className="mt-4">
         <IntakeTextarea
           id="doc-lab-notes"
-          label="Notes for laboratory"
+          label="Notes for Blood Room"
           value={labClinicalNotes}
           onChange={(e) => onLabClinicalNotesChange(e.target.value)}
           className={c.textarea}
@@ -151,6 +151,9 @@ export default function DoctorLabOrderSection({
                             {test.sampleType ? (
                               <span className="block text-xs text-slate-500">{test.sampleType}</span>
                             ) : null}
+                            <span className="block text-xs text-slate-400">
+                              Charge N$ {Number(test.cost ?? 0).toFixed(1)}
+                            </span>
                           </span>
                         </label>
                       </li>
@@ -202,7 +205,7 @@ export default function DoctorLabOrderSection({
           disabled={actionLoading}
           onClick={onSendToLab}
         >
-          Send to laboratory
+          Send to Blood Room
         </button>
       ) : null}
     </section>

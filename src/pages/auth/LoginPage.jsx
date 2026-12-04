@@ -6,6 +6,7 @@ import {
   isRoleAllowedForPath,
   roleAccessHint,
 } from '../../utils/homePathForRole';
+import { getApiBase } from '../../api/apiBase';
 import { clearSession } from '../../api/authSession';
 import AppBrand from '../../components/brand/AppBrand';
 import AuthPageShell from './components/AuthPageShell';
@@ -81,10 +82,8 @@ export default function LoginPage() {
     e.preventDefault();
     setLoginError('');
     setSubmitting(true);
-     const API_BASE = 'https://api-health.kopanovertex.com';
-      
     try {
-      const res = await fetch(`${API_BASE}/api/v1/auth/login`, {
+      const res = await fetch(`${getApiBase()}/api/v1/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),

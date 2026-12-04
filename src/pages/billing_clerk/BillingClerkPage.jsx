@@ -207,14 +207,14 @@ export default function BillingClerkPage() {
               </p>
             </div>
           ) : !activeBill ? (
-            <div className={c.idle} role="region" aria-label="Billing workspace">
+            <div className={c.idlePanel} role="region" aria-label="Billing workspace">
               <p className={c.hint}>Bill details are no longer in the queue.</p>
               <button type="button" className={`${c.btnSecondary} mt-4`} onClick={handleReturnToQueue}>
                 Back to queue
               </button>
             </div>
           ) : (
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            <div className={c.workspace}>
               <div
                 className={`${c.banner} shrink-0 !flex flex-wrap items-center justify-between gap-4`}
               >

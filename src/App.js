@@ -33,6 +33,7 @@ import DoctorSupervisorPage from './pages/doctor_supervisor';
 import PharmacistPage from './pages/pharmacist';
 import PharmacySupervisorPage from './pages/pharmacy_supervisor';
 import LabTechnicianPage from './pages/lab_technician';
+import BloodRoomPage from './pages/blood_room';
 import LaboratorySupervisorPage from './pages/laboratory_supervisor';
 import RadiologistPage from './pages/radiologist';
 import RadiologistSupervisorPage from './pages/radiologist_supervisor';
@@ -341,6 +342,14 @@ function App() {
           element={
             <RoleRoute role="lab_technician">
               <LabTechnicianPage />
+            </RoleRoute>
+          }
+        />
+        <Route
+          path="/blood_room"
+          element={
+            <RoleRoute role="blood_room">
+              <BloodRoomPage />
             </RoleRoute>
           }
         />

@@ -22,6 +22,32 @@ import { DIET_TYPES } from '../../../constants/dietTypes';
 import { confirmAction } from '../../../utils/confirmAction';
 import { allPrescriptionLinesOutOfStock, formatSkippedPharmacyPatientToast } from '../../../utils/pharmacyStockDisplay';
 import ConsultationMedicalHistoryPanel from '../../../components/patient/ConsultationMedicalHistoryPanel';
+import BloodResultsPanel from '../../../components/consultation/BloodResultsPanel';
+import LabReturnFollowUpPanel from '../../../components/consultation/LabReturnFollowUpPanel';
+
+function parseConsultationActions(raw) {
+  if (!raw) return null;
+  if (typeof raw === 'object') return raw;
+  if (typeof raw === 'string') {
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+function isReusableDoctorConsultation(row) {
+  if (!row) return false;
+  const actions = parseConsultationActions(row.actions_taken);
+  if (actions?.hospital_outpatient_disposition) return false;
+  const diagnosis = String(row.diagnosis || '').toLowerCase();
+  if (diagnosis.includes('emergency unit triage') || diagnosis.includes('referred to hospital doctor')) {
+    return false;
+  }
+  return true;
+}
 
 function parseStoredDiagnoses(diagnosisText) {
   if (!diagnosisText || typeof diagnosisText !== 'string') return [];
@@ -167,7 +193,7 @@ export default function DoctorWorkspace({
   function buildRoutingSummary() {
     const parts = [];
     if (hasPharmacyRouting) parts.push('pharmacy');
-    if (selectedLabTests.length > 0) parts.push('laboratory');
+    if (selectedLabTests.length > 0) parts.push('Blood Room');
     if (selectedScan) parts.push('ultrasound');
     if (prescriptionLines.length > 0 && !hasPharmacyRouting) {
       parts.push('pharmacy skipped (out of stock)');
@@ -217,7 +243,7 @@ export default function DoctorWorkspace({
     if (!patient?.visitId) return;
     getConsultationsByVisit(patient.visitId)
       .then((list) => {
-        const latest = Array.isArray(list) ? list[0] : null;
+        const latest = (Array.isArray(list) ? list : []).find(isReusableDoctorConsultation) || null;
         if (latest?.id) setConsultationId(latest.id);
         if (latest?.notes) setClinicalNotes(latest.notes);
         const restored = parseStoredDiagnoses(latest?.diagnosis);
@@ -558,6 +584,18 @@ export default function DoctorWorkspace({
         visitId={patient?.visitId}
         showStatSummaryButton
       />
+
+      <BloodResultsPanel visitId={patient?.visitId} highlight={patient?.queueKind === 'lab_results'} />
+
+      {patient?.queueKind === 'lab_results' ? (
+        <LabReturnFollowUpPanel
+          showPharmacyHint
+          onIssueMedication={() => {
+            const el = document.getElementById('doc-rx-heading');
+            el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }}
+        />
+      ) : null}
 
       <DoctorConsultationForm
         intakeForm={intakeForm}

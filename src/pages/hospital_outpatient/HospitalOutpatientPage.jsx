@@ -100,7 +100,20 @@ export default function HospitalOutpatientPage() {
           ) : detailLoading ? (
             <p className={nc.hint}>Loading referral details…</p>
           ) : (
-            <div className={`${nc.sectionPanel} m-4`}>
+            <div className={`js-clinical-workspace ${c.formScroll}`}>
+            <div className={nc.sectionPanel}>
+              <div className="mb-3 flex justify-end">
+                <button
+                  type="button"
+                  className={nc.btnSecondary}
+                  onClick={() => {
+                    setActiveId(null);
+                    setTransfer(null);
+                  }}
+                >
+                  Back to queue
+                </button>
+              </div>
               <h3 className={nc.sectionTitle}>{activeEntry.patientName}</h3>
               {transfer ? (
                 <>
@@ -138,6 +151,7 @@ export default function HospitalOutpatientPage() {
                   Receipt can be confirmed once internal porter marks the patient as delivered.
                 </p>
               )}
+            </div>
             </div>
           )}
         </main>

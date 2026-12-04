@@ -61,7 +61,7 @@ export default function ClinicStationPlaceholderPage({ subtitle }) {
 
       <div className={c.body}>
         <div className={`${c.main} flex flex-1 items-center justify-center p-6`}>
-          <div className={`${c.idle} max-w-lg`} role="region" aria-label={`${moduleTitle} workspace`}>
+          <div className={`${c.idlePanel} max-w-lg`} role="region" aria-label={`${moduleTitle} workspace`}>
             <h3 className={c.idleTitle}>{moduleTitle} module</h3>
             <p className={c.idleText}>
               You are signed in as <strong>{moduleTitle}</strong> ({roleSlug}). The full queue

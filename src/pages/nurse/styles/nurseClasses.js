@@ -6,16 +6,17 @@ import { searchCard, topbar } from '../../front_office/styles/frontOfficeClasses
 export { topbar };
 
 export const nurse = {
-  page: 'flex h-screen max-h-[100dvh] flex-col overflow-hidden bg-slate-50 text-slate-900',
-  body: 'mx-auto flex w-full min-h-0 max-w-[1600px] flex-1 flex-col overflow-hidden lg:flex-row',
+  page: 'flex h-screen max-h-[100dvh] min-w-0 flex-col overflow-hidden bg-slate-50 text-slate-900',
+  body: 'clinical-body mx-auto flex w-full min-h-0 max-w-[1600px] flex-1 flex-col overflow-hidden lg:flex-row',
   queueAside:
-    'flex min-h-0 w-full flex-col border-b border-slate-200 bg-white px-4 py-5 sm:px-5 lg:w-[38%] lg:max-w-md lg:border-b-0 lg:border-r lg:py-6',
+    'js-queue-panel flex min-h-0 w-full flex-1 flex-col border-b border-slate-200 bg-white px-3 py-4 sm:px-5 lg:w-[38%] lg:max-w-md lg:flex-none lg:border-b-0 lg:border-r lg:py-6',
+  workspace: 'js-clinical-workspace flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden',
   queueTitle: 'text-lg font-bold tracking-tight text-slate-900',
   queueSub: 'mt-0.5 text-sm text-slate-500',
   queueCount: 'font-bold text-teal-700',
   queueList: 'mt-3 flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto',
   queueActivePanel:
-    'mt-3 flex min-h-0 flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-teal-200 bg-teal-50/40 px-4 py-8 text-center',
+    'mt-3 flex min-h-0 shrink-0 flex-col items-center justify-center rounded-xl border border-dashed border-teal-200 bg-teal-50/40 px-4 py-4 text-center lg:flex-1 lg:py-8',
   queueActiveBadge:
     'inline-flex rounded-full bg-teal-100 px-3 py-1 text-xs font-bold uppercase tracking-wide text-teal-800',
   queueActiveTitle: 'mt-4 text-base font-bold text-slate-900',
@@ -49,13 +50,15 @@ export const nurse = {
   searchInput: searchCard.input,
   searchWrap: 'mt-4',
   hint: 'text-sm text-slate-500',
-  main: 'flex min-h-0 flex-1 flex-col overflow-hidden bg-slate-50 p-4 sm:p-6',
+  main: 'clinical-main flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-slate-50 p-3 sm:p-6',
   idle:
-    'flex flex-1 flex-col items-center justify-center px-6 py-12 text-center',
+    'hidden flex-1 flex-col items-center justify-center px-6 py-12 text-center lg:flex',
+  idlePanel:
+    'js-clinical-workspace flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-6 py-12 text-center',
   idleTitle: 'mt-4 text-lg font-bold text-slate-900',
   idleText: 'mt-2 max-w-md text-sm leading-relaxed text-slate-500',
   banner:
-    'grid gap-4 rounded-2xl border border-teal-200 bg-gradient-to-br from-teal-600 to-teal-700 p-5 text-white shadow-lg shadow-teal-900/15 sm:grid-cols-3',
+    'grid min-w-0 gap-3 rounded-2xl border border-teal-200 bg-gradient-to-br from-teal-600 to-teal-700 p-4 text-white shadow-lg shadow-teal-900/15 sm:grid-cols-2 sm:gap-4 sm:p-5 lg:grid-cols-3',
   bannerLabel: 'text-xs font-semibold uppercase tracking-wide text-teal-100',
   bannerValue: 'mt-0.5 block text-base font-bold',
   formScroll: 'flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-4',
@@ -132,7 +135,7 @@ export const nurse = {
   alert:
     'mx-4 mt-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800 sm:mx-6',
   toast:
-    'fixed right-4 top-20 z-50 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-900 shadow-lg',
+    'fixed inset-x-3 top-20 z-50 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-900 shadow-lg sm:inset-x-auto sm:right-4',
   footer:
     'shrink-0 border-t border-slate-200 bg-white px-4 py-3 text-center text-xs text-slate-500',
   footerLink: 'font-semibold text-teal-700 hover:underline',
