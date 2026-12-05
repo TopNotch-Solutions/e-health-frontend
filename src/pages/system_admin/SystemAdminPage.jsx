@@ -292,10 +292,17 @@ export default function SystemAdminPage() {
     setSubmitting(true);
     try {
       await enrollAdminUserFingerprint(fingerprintEmployee.id, payload);
+      const enrolledName = `${fingerprintEmployee.first_name} ${fingerprintEmployee.last_name}`;
+      const wasAdmin = fingerprintEmployee.role?.name === 'system_admin'
+        || section === 'admins';
       setFingerprintModalOpen(false);
       setFingerprintEmployee(null);
-      setToast(`Fingerprint enrolled for ${fingerprintEmployee.first_name} ${fingerprintEmployee.last_name}.`);
-      await loadEmployees();
+      setToast(`Fingerprint enrolled for ${enrolledName}.`);
+      if (wasAdmin) {
+        await loadSystemAdmins();
+      } else {
+        await loadEmployees();
+      }
     } catch (err) {
       setToast(err.message || 'Could not enroll fingerprint');
     } finally {
@@ -531,6 +538,10 @@ export default function SystemAdminPage() {
         onStatusFilterChange={setAdminStatusFilter}
         onRegisterClick={() => setAdminModalOpen(true)}
         onToggleActive={handleToggleActive}
+        onEnrollFingerprint={(row) => {
+          setFingerprintEmployee(row);
+          setFingerprintModalOpen(true);
+        }}
         togglingId={togglingId}
         currentUserId={user?.id}
       />

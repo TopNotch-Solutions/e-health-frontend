@@ -18,6 +18,7 @@ export default function SystemAdminManagementView({
   onStatusFilterChange,
   onRegisterClick,
   onToggleActive,
+  onEnrollFingerprint,
   togglingId,
   currentUserId,
 }) {
@@ -65,6 +66,7 @@ export default function SystemAdminManagementView({
               <th className={c.th}>Email</th>
               <th className={c.th}>Scope</th>
               <th className={c.th}>Registered by</th>
+              <th className={c.th}>Fingerprint</th>
               <th className={c.th}>Status</th>
               <th className={c.th}>Actions</th>
             </tr>
@@ -72,13 +74,13 @@ export default function SystemAdminManagementView({
           <tbody className="divide-y divide-white/10">
             {loading ? (
               <tr>
-                <td colSpan={6} className={c.tdMuted}>
+                <td colSpan={7} className={c.tdMuted}>
                   Loading administrators…
                 </td>
               </tr>
             ) : admins.length === 0 ? (
               <tr>
-                <td colSpan={6} className={c.tdMuted}>
+                <td colSpan={7} className={c.tdMuted}>
                   No administrators match your filters.
                 </td>
               </tr>
@@ -98,6 +100,13 @@ export default function SystemAdminManagementView({
                     <td className={c.td}>{adminScopeLabel(row)}</td>
                     <td className={c.td}>{row.registered_by || '—'}</td>
                     <td className={c.td}>
+                      {row.fingerprint_enrolled ? (
+                        <span className={c.badgeActive}>Enrolled</span>
+                      ) : (
+                        <span className={c.badgeInactive}>Not enrolled</span>
+                      )}
+                    </td>
+                    <td className={c.td}>
                       {inactive ? (
                         <span className={c.badgeInactive}>Inactive</span>
                       ) : (
@@ -105,26 +114,35 @@ export default function SystemAdminManagementView({
                       )}
                     </td>
                     <td className={c.td}>
-                      {inactive ? (
+                      <div className="flex flex-wrap gap-2">
                         <button
                           type="button"
-                          className={c.btnSuccess}
-                          disabled={togglingId === row.id}
-                          onClick={() => onToggleActive(row, true)}
+                          className={c.btnSecondary}
+                          onClick={() => onEnrollFingerprint(row)}
                         >
-                          Activate
+                          {row.fingerprint_enrolled ? 'Re-enroll fingerprint' : 'Enroll fingerprint'}
                         </button>
-                      ) : (
-                        <button
-                          type="button"
-                          className={c.btnDanger}
-                          disabled={togglingId === row.id || isSelf}
-                          title={isSelf ? 'You cannot inactivate your own account' : undefined}
-                          onClick={() => onToggleActive(row, false)}
-                        >
-                          Inactivate
-                        </button>
-                      )}
+                        {inactive ? (
+                          <button
+                            type="button"
+                            className={c.btnSuccess}
+                            disabled={togglingId === row.id}
+                            onClick={() => onToggleActive(row, true)}
+                          >
+                            Activate
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className={c.btnDanger}
+                            disabled={togglingId === row.id || isSelf}
+                            title={isSelf ? 'You cannot inactivate your own account' : undefined}
+                            onClick={() => onToggleActive(row, false)}
+                          >
+                            Inactivate
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 );

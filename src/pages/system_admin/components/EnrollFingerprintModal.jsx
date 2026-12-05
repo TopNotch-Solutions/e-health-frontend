@@ -37,8 +37,8 @@ export default function EnrollFingerprintModal({
           Enroll fingerprint
         </h2>
         <p className={c.modalSub}>
-          Capture a fingerprint for {name} on the Hikvision DS-K1F820-F. They can then sign in
-          without typing a password.
+          Capture a fingerprint for {name} on the Hikvision DS-K1F820-F. Staff and system
+          administrators can then sign in without typing a password.
         </p>
         <form className="mt-5 space-y-4" onSubmit={handleSubmit}>
           <FingerprintCapture
