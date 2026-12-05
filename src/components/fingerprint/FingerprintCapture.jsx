@@ -17,6 +17,7 @@ export default function FingerprintCapture({
   const [agent, setAgent] = useState(null);
   const [agentError, setAgentError] = useState('');
   const [scanning, setScanning] = useState(false);
+  const [phase, setPhase] = useState('idle'); // idle | waiting | matching | done
   const [scanError, setScanError] = useState('');
   const [captured, setCaptured] = useState(null);
   const onCapturedRef = useRef(onCaptured);
@@ -55,18 +56,26 @@ export default function FingerprintCapture({
   async function runCapture() {
     setScanError('');
     setScanning(true);
+    setPhase('waiting');
+    let gotTemplate = false;
     try {
       const result = await captureFingerprint({ mode });
+      gotTemplate = true;
       setCaptured(result);
+      setPhase('matching');
       await onCapturedRef.current?.(result);
+      setPhase('done');
       return result;
     } catch (err) {
-      setCaptured(null);
+      if (!gotTemplate) setCaptured(null);
       setScanError(
         err.name === 'AbortError'
           ? 'Scan timed out. Keep the finger still on the DS-K1F820-F and try again.'
-          : err.message || 'Fingerprint capture failed'
+          : gotTemplate
+            ? (err.message || 'Fingerprint was not recognised. Use the same finger that was enrolled, or re-enroll in admin.')
+            : (err.message || 'Fingerprint capture failed')
       );
+      setPhase('idle');
       throw err;
     } finally {
       setScanning(false);
@@ -156,15 +165,16 @@ export default function FingerprintCapture({
             )}
             {autoStart && agentReady && !captured && !scanError ? (
               <p className="mt-2 text-sm font-medium text-teal-800" role="status">
-                {scanning
+                {scanning || phase === 'waiting'
                   ? (mode === 'enroll' ? 'Waiting for finger (3 scans)…' : 'Waiting for finger…')
                   : 'Listening for fingerprint…'}
               </p>
             ) : null}
             {captured ? (
-              <p className="mt-2 text-sm font-medium text-emerald-800">
+              <p className="mt-2 text-sm font-medium text-emerald-800" role="status">
                 Fingerprint captured{captured.quality != null ? ` · quality ${captured.quality}/100` : ''}.
-                {autoStart ? ' Signing you in…' : ''}
+                {autoStart && phase === 'matching' ? ' Matching and signing you in…' : ''}
+                {autoStart && phase === 'done' ? ' Signed in.' : ''}
               </p>
             ) : null}
             {scanError ? (
