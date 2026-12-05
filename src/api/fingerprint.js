@@ -44,11 +44,49 @@ export async function captureFingerprint({ mode = 'capture', mockKey } = {}) {
   return json.data;
 }
 
+export async function fetchFingerprintCandidates() {
+  const res = await fetch(`${getApiBase()}/api/v1/auth/login/fingerprint/candidates`);
+  const json = await readJson(res);
+  if (!res.ok || json.success === false) {
+    throw new Error(json.message || 'Could not load fingerprint candidates');
+  }
+  return json.data?.candidates || [];
+}
+
+export async function matchFingerprintOnAgent({ probe, candidates }) {
+  const res = await fetchWithTimeout(`${FINGERPRINT_AGENT_URL}/match`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ probe, candidates }),
+  });
+  const json = await readJson(res);
+  if (!res.ok || json.success === false || !json.data?.match_token) {
+    throw new Error(json.message || 'Fingerprint was not recognised');
+  }
+  return json.data;
+}
+
+/**
+ * Capture-time login: match on the local Windows agent (Hikvision SDK), then
+ * prove that match to the API. Required when the API runs on Linux without the DLL.
+ */
 export async function loginWithFingerprint(template) {
+  const candidates = await fetchFingerprintCandidates();
+  if (!candidates.length) {
+    throw new Error('No enrolled fingerprints are available to match');
+  }
+
+  const match = await matchFingerprintOnAgent({ probe: template, candidates });
+
   const res = await fetch(`${getApiBase()}/api/v1/auth/login/fingerprint`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ template }),
+    body: JSON.stringify({
+      template,
+      user_id: match.user_id,
+      match_token: match.match_token,
+      timestamp: match.timestamp,
+    }),
   });
   const json = await readJson(res);
   if (!res.ok || json.success === false) {

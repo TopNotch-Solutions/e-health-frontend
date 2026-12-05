@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { captureFingerprint, getFingerprintAgentStatus } from '../../api/fingerprint';
 
 const SCAN_HINTS = {
@@ -11,6 +11,7 @@ export default function FingerprintCapture({
   mode = 'capture',
   onCaptured,
   disabled = false,
+  autoStart = false,
   className = '',
 }) {
   const [agent, setAgent] = useState(null);
@@ -18,6 +19,16 @@ export default function FingerprintCapture({
   const [scanning, setScanning] = useState(false);
   const [scanError, setScanError] = useState('');
   const [captured, setCaptured] = useState(null);
+  const onCapturedRef = useRef(onCaptured);
+  const disabledRef = useRef(disabled);
+
+  useEffect(() => {
+    onCapturedRef.current = onCaptured;
+  }, [onCaptured]);
+
+  useEffect(() => {
+    disabledRef.current = disabled;
+  }, [disabled]);
 
   useEffect(() => {
     let cancelled = false;
@@ -28,7 +39,7 @@ export default function FingerprintCapture({
           setAgentError('');
         }
       })
-      .catch((err) => {
+      .catch(() => {
         if (!cancelled) {
           setAgent(null);
           setAgentError(
@@ -41,13 +52,14 @@ export default function FingerprintCapture({
     };
   }, []);
 
-  async function handleScan() {
+  async function runCapture() {
     setScanError('');
     setScanning(true);
     try {
       const result = await captureFingerprint({ mode });
       setCaptured(result);
-      onCaptured?.(result);
+      await onCapturedRef.current?.(result);
+      return result;
     } catch (err) {
       setCaptured(null);
       setScanError(
@@ -55,10 +67,54 @@ export default function FingerprintCapture({
           ? 'Scan timed out. Keep the finger still on the DS-K1F820-F and try again.'
           : err.message || 'Fingerprint capture failed'
       );
+      throw err;
     } finally {
       setScanning(false);
     }
   }
+
+  useEffect(() => {
+    if (!autoStart) return undefined;
+
+    const agentReady = Boolean(agent?.available || agent?.mock);
+    if (!agentReady || disabled) return undefined;
+
+    let cancelled = false;
+    let timer = null;
+
+    async function listen() {
+      while (!cancelled) {
+        if (disabledRef.current) {
+          await new Promise((resolve) => {
+            timer = setTimeout(resolve, 400);
+          });
+          continue;
+        }
+        try {
+          await runCapture();
+          if (cancelled) return;
+          // Brief pause so a failed login can show, then listen again.
+          await new Promise((resolve) => {
+            timer = setTimeout(resolve, 800);
+          });
+          if (!cancelled) setCaptured(null);
+        } catch {
+          if (cancelled) return;
+          await new Promise((resolve) => {
+            timer = setTimeout(resolve, 600);
+          });
+        }
+      }
+    }
+
+    listen();
+
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runCapture uses latest refs
+  }, [autoStart, agent, disabled, mode]);
 
   const agentReady = Boolean(agent?.available || agent?.mock);
 
@@ -98,28 +154,41 @@ export default function FingerprintCapture({
                   || 'Start the fingerprint agent on this Windows PC (`npm run fingerprint-agent` in the backend folder) and plug in the DS-K1F820-F.'}
               </p>
             )}
+            {autoStart && agentReady && !captured && !scanError ? (
+              <p className="mt-2 text-sm font-medium text-teal-800" role="status">
+                {scanning
+                  ? (mode === 'enroll' ? 'Waiting for finger (3 scans)…' : 'Waiting for finger…')
+                  : 'Listening for fingerprint…'}
+              </p>
+            ) : null}
             {captured ? (
               <p className="mt-2 text-sm font-medium text-emerald-800">
                 Fingerprint captured{captured.quality != null ? ` · quality ${captured.quality}/100` : ''}.
+                {autoStart ? ' Signing you in…' : ''}
               </p>
             ) : null}
             {scanError ? (
               <p className="mt-2 text-sm font-medium text-red-700" role="alert">
                 {scanError}
+                {autoStart ? ' Listening again…' : ''}
               </p>
             ) : null}
-            <button
-              type="button"
-              className="mt-3 inline-flex min-h-[2.25rem] items-center justify-center rounded-lg bg-teal-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
-              onClick={handleScan}
-              disabled={disabled || scanning}
-            >
-              {scanning
-                ? (mode === 'enroll' ? 'Waiting for finger (3 scans)…' : 'Waiting for finger…')
-                : captured
-                  ? 'Scan again'
-                  : (mode === 'enroll' ? 'Enroll fingerprint' : 'Scan fingerprint')}
-            </button>
+            {!autoStart ? (
+              <button
+                type="button"
+                className="mt-3 inline-flex min-h-[2.25rem] items-center justify-center rounded-lg bg-teal-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
+                onClick={() => {
+                  runCapture().catch(() => {});
+                }}
+                disabled={disabled || scanning}
+              >
+                {scanning
+                  ? (mode === 'enroll' ? 'Waiting for finger (3 scans)…' : 'Waiting for finger…')
+                  : captured
+                    ? 'Scan again'
+                    : (mode === 'enroll' ? 'Enroll fingerprint' : 'Scan fingerprint')}
+              </button>
+            ) : null}
           </div>
         </div>
       </div>

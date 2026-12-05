@@ -25,6 +25,6 @@ test('lets staff switch to fingerprint sign-in', async () => {
 
   expect(screen.getByText('Hikvision DS-K1F820-F')).toBeInTheDocument();
   expect(screen.queryByLabelText(/email/i)).not.toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /scan fingerprint/i })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /scan fingerprint/i })).not.toBeInTheDocument();
   expect(await screen.findByText(/fingerprint agent is not running/i)).toBeInTheDocument();
 });

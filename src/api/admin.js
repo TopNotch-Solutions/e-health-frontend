@@ -198,6 +198,12 @@ export function enrollAdminUserFingerprint(id, body) {
   });
 }
 
+export function clearAdminUserFingerprint(id) {
+  return apiRequest(`/api/v1/admin/users/${id}/fingerprint`, {
+    method: 'DELETE',
+  });
+}
+
 export function transferAdminEmployee(id, body) {
   return apiRequest(`/api/v1/admin/users/${id}/transfer`, {
     method: 'POST',

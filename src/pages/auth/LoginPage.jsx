@@ -225,6 +225,7 @@ export default function LoginPage() {
                 <div className="space-y-4">
                   <FingerprintCapture
                     mode="capture"
+                    autoStart
                     onCaptured={handleFingerprintCaptured}
                     disabled={submitting}
                   />

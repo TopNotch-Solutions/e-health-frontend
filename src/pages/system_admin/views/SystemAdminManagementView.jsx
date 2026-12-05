@@ -19,6 +19,7 @@ export default function SystemAdminManagementView({
   onRegisterClick,
   onToggleActive,
   onEnrollFingerprint,
+  onUnenrollFingerprint,
   togglingId,
   currentUserId,
 }) {
@@ -122,6 +123,16 @@ export default function SystemAdminManagementView({
                         >
                           {row.fingerprint_enrolled ? 'Re-enroll fingerprint' : 'Enroll fingerprint'}
                         </button>
+                        {row.fingerprint_enrolled ? (
+                          <button
+                            type="button"
+                            className={c.btnDanger}
+                            disabled={togglingId === row.id}
+                            onClick={() => onUnenrollFingerprint(row)}
+                          >
+                            Un-enroll fingerprint
+                          </button>
+                        ) : null}
                         {inactive ? (
                           <button
                             type="button"

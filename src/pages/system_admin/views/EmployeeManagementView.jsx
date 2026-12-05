@@ -29,6 +29,7 @@ export default function EmployeeManagementView({
   onToggleActive,
   onTransferClick,
   onEnrollFingerprint,
+  onUnenrollFingerprint,
   togglingId,
 }) {
   return (
@@ -155,6 +156,16 @@ export default function EmployeeManagementView({
                         >
                           {row.fingerprint_enrolled ? 'Re-enroll fingerprint' : 'Enroll fingerprint'}
                         </button>
+                        {row.fingerprint_enrolled ? (
+                          <button
+                            type="button"
+                            className={c.btnDanger}
+                            disabled={togglingId === row.id}
+                            onClick={() => onUnenrollFingerprint(row)}
+                          >
+                            Un-enroll fingerprint
+                          </button>
+                        ) : null}
                         <button
                           type="button"
                           className={c.btnSecondary}

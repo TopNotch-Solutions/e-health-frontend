@@ -10,6 +10,7 @@ import {
   getAdminFacilities,
   getAdminRoles,
   getAdminUsers,
+  clearAdminUserFingerprint,
   enrollAdminUserFingerprint,
   transferAdminEmployee,
   updateAdminUser,
@@ -310,6 +311,33 @@ export default function SystemAdminPage() {
     }
   };
 
+  const handleUnenrollFingerprint = async (row) => {
+    if (!row?.id || !row.fingerprint_enrolled) return;
+    const name = [row.first_name, row.last_name].filter(Boolean).join(' ').trim() || row.email;
+    const confirmed = await confirmAction({
+      title: 'Un-enroll fingerprint?',
+      text: `${name} will no longer be able to sign in with fingerprint until a new one is enrolled.`,
+      confirmButtonText: 'Yes, un-enroll',
+      icon: 'warning',
+    });
+    if (!confirmed) return;
+
+    setTogglingId(row.id);
+    try {
+      await clearAdminUserFingerprint(row.id);
+      setToast(`Fingerprint removed for ${name}.`);
+      if (row.role?.name === 'system_admin' || section === 'admins') {
+        await loadSystemAdmins();
+      } else {
+        await loadEmployees();
+      }
+    } catch (err) {
+      setToast(err.message || 'Could not remove fingerprint');
+    } finally {
+      setTogglingId(null);
+    }
+  };
+
   const handleRegisterEmployee = async (form) => {
     setSubmitting(true);
     try {
@@ -524,6 +552,7 @@ export default function SystemAdminPage() {
           setFingerprintEmployee(row);
           setFingerprintModalOpen(true);
         }}
+        onUnenrollFingerprint={handleUnenrollFingerprint}
         togglingId={togglingId}
       />
     );
@@ -542,6 +571,7 @@ export default function SystemAdminPage() {
           setFingerprintEmployee(row);
           setFingerprintModalOpen(true);
         }}
+        onUnenrollFingerprint={handleUnenrollFingerprint}
         togglingId={togglingId}
         currentUserId={user?.id}
       />
