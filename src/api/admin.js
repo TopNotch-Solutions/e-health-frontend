@@ -191,6 +191,13 @@ export function updateAdminUser(id, body) {
   });
 }
 
+export function enrollAdminUserFingerprint(id, body) {
+  return apiRequest(`/api/v1/admin/users/${id}/fingerprint`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+}
+
 export function transferAdminEmployee(id, body) {
   return apiRequest(`/api/v1/admin/users/${id}/transfer`, {
     method: 'POST',

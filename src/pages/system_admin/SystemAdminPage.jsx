@@ -10,6 +10,7 @@ import {
   getAdminFacilities,
   getAdminRoles,
   getAdminUsers,
+  enrollAdminUserFingerprint,
   transferAdminEmployee,
   updateAdminUser,
 } from '../../api/admin';
@@ -24,6 +25,7 @@ import AddIcd10Modal from './components/AddIcd10Modal';
 import AdminSidebar from './components/AdminSidebar';
 import AdminTopbar from './components/AdminTopbar';
 import CreateFacilityModal from './components/CreateFacilityModal';
+import EnrollFingerprintModal from './components/EnrollFingerprintModal';
 import RegisterEmployeeModal from './components/RegisterEmployeeModal';
 import RegisterSystemAdminModal from './components/RegisterSystemAdminModal';
 import TransferEmployeeModal from './components/TransferEmployeeModal';
@@ -83,6 +85,8 @@ export default function SystemAdminPage() {
   const [adminModalOpen, setAdminModalOpen] = useState(false);
   const [transferModalOpen, setTransferModalOpen] = useState(false);
   const [transferEmployee, setTransferEmployee] = useState(null);
+  const [fingerprintModalOpen, setFingerprintModalOpen] = useState(false);
+  const [fingerprintEmployee, setFingerprintEmployee] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [togglingId, setTogglingId] = useState(null);
 
@@ -278,6 +282,22 @@ export default function SystemAdminPage() {
       await loadDashboard();
     } catch (err) {
       setToast(err.message || 'Could not create facility');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleEnrollFingerprint = async (payload) => {
+    if (!fingerprintEmployee?.id) return;
+    setSubmitting(true);
+    try {
+      await enrollAdminUserFingerprint(fingerprintEmployee.id, payload);
+      setFingerprintModalOpen(false);
+      setFingerprintEmployee(null);
+      setToast(`Fingerprint enrolled for ${fingerprintEmployee.first_name} ${fingerprintEmployee.last_name}.`);
+      await loadEmployees();
+    } catch (err) {
+      setToast(err.message || 'Could not enroll fingerprint');
     } finally {
       setSubmitting(false);
     }
@@ -493,6 +513,10 @@ export default function SystemAdminPage() {
           setTransferEmployee(row);
           setTransferModalOpen(true);
         }}
+        onEnrollFingerprint={(row) => {
+          setFingerprintEmployee(row);
+          setFingerprintModalOpen(true);
+        }}
         togglingId={togglingId}
       />
     );
@@ -597,6 +621,16 @@ export default function SystemAdminPage() {
         open={adminModalOpen}
         onClose={() => setAdminModalOpen(false)}
         onSubmit={handleRegisterSystemAdmin}
+        submitting={submitting}
+      />
+      <EnrollFingerprintModal
+        open={fingerprintModalOpen}
+        employee={fingerprintEmployee}
+        onClose={() => {
+          setFingerprintModalOpen(false);
+          setFingerprintEmployee(null);
+        }}
+        onSubmit={handleEnrollFingerprint}
         submitting={submitting}
       />
       <TransferEmployeeModal

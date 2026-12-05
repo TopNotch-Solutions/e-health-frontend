@@ -83,6 +83,8 @@ export const admin = {
   modalBackdrop: 'fixed inset-0 z-[200] flex items-center justify-center bg-slate-900/50 p-4',
   modal:
     'relative z-[201] w-full max-w-lg rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xl shadow-slate-200/50',
+  modalLg:
+    'relative z-[201] w-full max-w-2xl rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xl shadow-slate-200/50 max-h-[90vh] overflow-y-auto',
   modalTitle: 'text-lg font-bold text-slate-900',
   modalSub: 'mt-1 text-sm text-slate-500',
   facilityGrid: 'grid gap-3 sm:grid-cols-2 xl:grid-cols-3',

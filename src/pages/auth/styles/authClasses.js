@@ -34,6 +34,10 @@ export const auth = {
   submit:
     'w-full rounded-xl bg-gradient-to-r from-teal-600 to-cyan-600 py-3 text-sm font-semibold text-white shadow-md shadow-teal-600/25 transition hover:from-teal-700 hover:to-cyan-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60',
   error: 'rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800',
+  modeToggle: 'mb-5 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1',
+  modeBtn:
+    'rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 transition hover:text-slate-900',
+  modeBtnActive: 'bg-white text-teal-800 shadow-sm',
   devHint:
     'mb-4 rounded-lg border border-teal-100 bg-teal-50 px-3 py-2 text-center text-xs text-teal-900',
 };

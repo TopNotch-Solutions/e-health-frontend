@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getAdminRoles } from '../../../api/admin';
 import { getApiBase } from '../../../api/client';
+import FingerprintCapture from '../../../components/fingerprint/FingerprintCapture';
 import { validateNamibiaMobile } from '../../../utils/namibiaPhone';
 import { admin as c, facilityTypeLabel, isOperationalFacility } from '../styles/adminClasses';
 
@@ -25,6 +26,8 @@ export default function RegisterEmployeeModal({
   const [rolesLoading, setRolesLoading] = useState(false);
   const [rolesError, setRolesError] = useState('');
   const [phoneError, setPhoneError] = useState('');
+  const [fingerprint, setFingerprint] = useState(null);
+  const [skipFingerprint, setSkipFingerprint] = useState(false);
 
   const selectedFacility = useMemo(
     () => facilities.find((f) => f.id === form.facility_id),
@@ -43,6 +46,8 @@ export default function RegisterEmployeeModal({
     if (open) {
       setForm(EMPTY);
       setPhoneError('');
+      setFingerprint(null);
+      setSkipFingerprint(false);
     }
   }, [open]);
 
@@ -103,13 +108,19 @@ export default function RegisterEmployeeModal({
       ...form,
       phone: form.phone.trim(),
       role_id: parseInt(form.role_id, 10),
+      ...(fingerprint
+        ? {
+          fingerprint_template: fingerprint.template,
+          fingerprint_quality: fingerprint.quality,
+        }
+        : {}),
     });
   };
 
   return (
     <div className={c.modalBackdrop} role="presentation" onClick={onClose}>
       <div
-        className={c.modal}
+        className={c.modalLg}
         role="dialog"
         aria-labelledby="register-employee-title"
         onClick={(e) => e.stopPropagation()}
@@ -237,11 +248,42 @@ export default function RegisterEmployeeModal({
               <p className="mt-2 text-sm font-medium text-amber-800" role="alert">{rolesError}</p>
             ) : null}
           </div>
+          <div>
+            <p className={c.label}>Staff fingerprint</p>
+            <p className="mb-2 text-sm text-slate-500">
+              Enroll a finger on the Hikvision DS-K1F820-F so this employee can sign in by fingerprint.
+            </p>
+            <FingerprintCapture
+              mode="enroll"
+              onCaptured={setFingerprint}
+              disabled={submitting || skipFingerprint}
+            />
+            <label className="mt-3 flex items-center gap-2 text-sm text-slate-600">
+              <input
+                type="checkbox"
+                checked={skipFingerprint}
+                onChange={(e) => {
+                  setSkipFingerprint(e.target.checked);
+                  if (e.target.checked) setFingerprint(null);
+                }}
+              />
+              Register without fingerprint for now
+            </label>
+            {!fingerprint && !skipFingerprint ? (
+              <p className="mt-2 text-sm font-medium text-amber-800">
+                Scan a fingerprint or choose to register without one.
+              </p>
+            ) : null}
+          </div>
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" className={c.btnSecondary} onClick={onClose} disabled={submitting}>
               Cancel
             </button>
-            <button type="submit" className={c.btnPrimary} disabled={submitting || rolesLoading}>
+            <button
+              type="submit"
+              className={c.btnPrimary}
+              disabled={submitting || rolesLoading || (!fingerprint && !skipFingerprint)}
+            >
               {submitting ? 'Registering…' : 'Register employee'}
             </button>
           </div>

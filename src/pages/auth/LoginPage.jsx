@@ -8,7 +8,9 @@ import {
 } from '../../utils/homePathForRole';
 import { getApiBase } from '../../api/apiBase';
 import { clearSession } from '../../api/authSession';
+import { loginWithFingerprint } from '../../api/fingerprint';
 import AppBrand from '../../components/brand/AppBrand';
+import FingerprintCapture from '../../components/fingerprint/FingerprintCapture';
 import AuthPageShell from './components/AuthPageShell';
 import { auth } from './styles/authClasses';
 
@@ -43,6 +45,7 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loginError, setLoginError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [mode, setMode] = useState('password');
 
   const returnTo = (() => {
     const params = new URLSearchParams(location.search);
@@ -78,6 +81,31 @@ export default function LoginPage() {
 
   const now = new Date();
 
+  function completeLogin(json) {
+    if (!(json.success && json.data?.user && json.data?.accessToken)) {
+      return false;
+    }
+    const { user, accessToken, refreshToken } = json.data;
+    localStorage.setItem('accessToken', accessToken);
+    if (refreshToken) localStorage.setItem('refreshToken', refreshToken);
+    localStorage.setItem('user', JSON.stringify(user));
+    const roleSlug = authRoleSlug(user);
+    const defaultHome = homePathForRole(roleSlug);
+    if (!defaultHome || !isRoleAllowedForPath(defaultHome, user)) {
+      clearSession();
+      setLoginError(roleSlug ? roleAccessHint(roleSlug) : roleAccessHint(''));
+      return true;
+    }
+    const forbidden = new URLSearchParams(location.search).get('forbidden') === '1';
+    const useReturnTo =
+      !forbidden &&
+      returnTo &&
+      returnTo.startsWith('/') &&
+      isRoleAllowedForPath(returnTo, user);
+    navigate(useReturnTo ? returnTo : defaultHome, { replace: true });
+    return true;
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
     setLoginError('');
@@ -90,33 +118,27 @@ export default function LoginPage() {
       });
       const json = await res.json().catch(() => ({}));
 
-      if (res.ok && json.success && json.data?.user && json.data?.accessToken) {
-        const { user, accessToken, refreshToken } = json.data;
-        localStorage.setItem('accessToken', accessToken);
-        if (refreshToken) localStorage.setItem('refreshToken', refreshToken);
-        localStorage.setItem('user', JSON.stringify(user));
-        const roleSlug = authRoleSlug(user);
-        const defaultHome = homePathForRole(roleSlug);
-        if (!defaultHome || !isRoleAllowedForPath(defaultHome, user)) {
-          clearSession();
-          setLoginError(roleSlug ? roleAccessHint(roleSlug) : roleAccessHint(''));
-          return;
-        }
-        const forbidden = new URLSearchParams(location.search).get('forbidden') === '1';
-        const useReturnTo =
-          !forbidden &&
-          returnTo &&
-          returnTo.startsWith('/') &&
-          isRoleAllowedForPath(returnTo, user);
-        navigate(useReturnTo ? returnTo : defaultHome, { replace: true });
-        return;
-      }
+      if (completeLogin(json)) return;
 
       setLoginError(json.message || 'Invalid credentials');
     } catch {
       setLoginError(
         'Cannot reach the server. Start the backend (port 5000), then sign in with your hospital account.'
       );
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleFingerprintCaptured(result) {
+    setLoginError('');
+    setSubmitting(true);
+    try {
+      const json = await loginWithFingerprint(result.template);
+      if (completeLogin(json)) return;
+      setLoginError(json.message || 'Fingerprint was not recognised');
+    } catch (err) {
+      setLoginError(err.message || 'Fingerprint was not recognised');
     } finally {
       setSubmitting(false);
     }
@@ -172,8 +194,47 @@ export default function LoginPage() {
               <h2 id="login-form-title" className={auth.cardTitle}>
                 Sign in
               </h2>
-              <p className={auth.cardSubtitle}>Enter your credentials to access your account.</p>
+              <p className={auth.cardSubtitle}>
+                {mode === 'fingerprint'
+                  ? 'Scan your enrolled fingerprint on the DS-K1F820-F reader.'
+                  : 'Enter your credentials to access your account.'}
+              </p>
 
+              <div className={auth.modeToggle} role="tablist" aria-label="Sign-in method">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === 'password'}
+                  className={`${auth.modeBtn} ${mode === 'password' ? auth.modeBtnActive : ''}`}
+                  onClick={() => { setMode('password'); setLoginError(''); }}
+                >
+                  Password
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === 'fingerprint'}
+                  className={`${auth.modeBtn} ${mode === 'fingerprint' ? auth.modeBtnActive : ''}`}
+                  onClick={() => { setMode('fingerprint'); setLoginError(''); }}
+                >
+                  Fingerprint
+                </button>
+              </div>
+
+              {mode === 'fingerprint' ? (
+                <div className="space-y-4">
+                  <FingerprintCapture
+                    mode="capture"
+                    onCaptured={handleFingerprintCaptured}
+                    disabled={submitting}
+                  />
+                  {loginError ? (
+                    <p role="alert" className={auth.error}>
+                      {loginError}
+                    </p>
+                  ) : null}
+                </div>
+              ) : (
               <form className="space-y-4" onSubmit={handleSubmit} noValidate>
                 <div className={auth.field}>
                   <label htmlFor="login-email" className={auth.label}>
@@ -230,6 +291,7 @@ export default function LoginPage() {
                   {submitting ? 'Signing in…' : 'Sign in'}
                 </button>
               </form>
+              )}
             </div>
           </div>
         </section>

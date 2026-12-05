@@ -28,6 +28,7 @@ export default function EmployeeManagementView({
   onRegisterClick,
   onToggleActive,
   onTransferClick,
+  onEnrollFingerprint,
   togglingId,
 }) {
   return (
@@ -102,6 +103,7 @@ export default function EmployeeManagementView({
               <th className={c.th}>Assigned facility</th>
               <th className={c.th}>Registered by</th>
               <th className={c.th}>Assigned by</th>
+              <th className={c.th}>Fingerprint</th>
               <th className={c.th}>Status</th>
               <th className={c.th}>Actions</th>
             </tr>
@@ -109,13 +111,13 @@ export default function EmployeeManagementView({
           <tbody className="divide-y divide-white/10">
             {loading ? (
               <tr>
-                <td colSpan={8} className={c.tdMuted}>
+                <td colSpan={9} className={c.tdMuted}>
                   Loading employees…
                 </td>
               </tr>
             ) : employees.length === 0 ? (
               <tr>
-                <td colSpan={8} className={c.tdMuted}>
+                <td colSpan={9} className={c.tdMuted}>
                   No employees match your filters.
                 </td>
               </tr>
@@ -131,6 +133,13 @@ export default function EmployeeManagementView({
                     <td className={c.td}>{row.registered_by || '—'}</td>
                     <td className={c.td}>{row.assigned_by || '—'}</td>
                     <td className={c.td}>
+                      {row.fingerprint_enrolled ? (
+                        <span className={c.badgeActive}>Enrolled</span>
+                      ) : (
+                        <span className={c.badgeInactive}>Not enrolled</span>
+                      )}
+                    </td>
+                    <td className={c.td}>
                       {inactive ? (
                         <span className={c.badgeInactive}>Inactive</span>
                       ) : (
@@ -139,6 +148,13 @@ export default function EmployeeManagementView({
                     </td>
                     <td className={c.td}>
                       <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          className={c.btnSecondary}
+                          onClick={() => onEnrollFingerprint(row)}
+                        >
+                          {row.fingerprint_enrolled ? 'Re-enroll fingerprint' : 'Enroll fingerprint'}
+                        </button>
                         <button
                           type="button"
                           className={c.btnSecondary}
