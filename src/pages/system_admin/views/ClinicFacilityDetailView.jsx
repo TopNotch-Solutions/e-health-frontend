@@ -7,6 +7,7 @@ import {
   removeFacilityDepartments,
 } from '../../../api/admin';
 import { admin as c, facilityTypeLabel } from '../styles/adminClasses';
+import DepartmentCostEditor from '../components/DepartmentCostEditor';
 import ClinicDepartmentDetailView from './ClinicDepartmentDetailView';
 
 function formatDateTime(iso) {
@@ -36,6 +37,7 @@ export default function ClinicFacilityDetailView({
   const [submitting, setSubmitting] = useState(false);
   const [manageMode, setManageMode] = useState(null);
   const [pendingKeys, setPendingKeys] = useState([]);
+  const [addCosts, setAddCosts] = useState({});
   const [reason, setReason] = useState('');
 
   const load = useCallback(async () => {
@@ -120,7 +122,36 @@ export default function ClinicFacilityDetailView({
   function closeManagePanel() {
     setManageMode(null);
     setPendingKeys([]);
+    setAddCosts({});
     setReason('');
+  }
+
+  function sharedQueueCost(dept) {
+    const slug = dept.queue_department || dept.key || dept.department_key;
+    const sibling = (summary?.departments || []).find(
+      (row) => (row.queue_department || row.department_key) === slug
+    );
+    if (sibling?.private_patient_cost != null) {
+      return Number(sibling.private_patient_cost).toFixed(2);
+    }
+    return '0.00';
+  }
+
+  function costForNewDepartment(dept) {
+    if (addCosts[dept.key] != null && addCosts[dept.key] !== '') return addCosts[dept.key];
+    return sharedQueueCost(dept);
+  }
+
+  function setNewDepartmentCost(dept, value) {
+    const slug = dept.queue_department || dept.key;
+    const siblings = (catalog?.departments || []).filter(
+      (row) => (row.queue_department || row.key) === slug
+    );
+    setAddCosts((prev) => {
+      const next = { ...prev, [dept.key]: value };
+      for (const sibling of siblings) next[sibling.key] = value;
+      return next;
+    });
   }
 
   function openManagePanel(mode) {
@@ -173,8 +204,13 @@ export default function ClinicFacilityDetailView({
     setSubmitting(true);
     setError('');
     try {
+      const department_costs = {};
+      for (const key of pendingKeys) {
+        department_costs[key] = costForNewDepartment(catalogByKey[key] || { key });
+      }
       const updated = await addFacilityDepartment(facilityId, {
         department_keys: pendingKeys,
+        department_costs,
         reason: reason.trim(),
       });
       setSummary(updated);
@@ -248,7 +284,7 @@ export default function ClinicFacilityDetailView({
         <section className="mb-4 rounded-xl border border-slate-200 bg-white p-4">
           <h3 className="text-sm font-bold text-slate-900">Add departments</h3>
           <p className="mt-1 text-xs text-slate-600">
-            Select one or more departments to add. A single reason applies to all selected departments.
+            Select departments to add and set each private-patient cost. 0.00 charges nothing. Departments on the same patient queue share one cost.
           </p>
 
           {availableToAdd.length === 0 ? (
@@ -260,7 +296,7 @@ export default function ClinicFacilityDetailView({
                   ? catalogByKey[dept.requires_department]?.label
                   : null;
                 return (
-                  <label
+                  <div
                     key={dept.key}
                     className={`flex items-center gap-2 text-sm ${
                       dept.requiresMissing ? 'text-slate-500' : 'text-slate-800'
@@ -270,15 +306,30 @@ export default function ClinicFacilityDetailView({
                       type="checkbox"
                       checked={pendingSet.has(dept.key)}
                       disabled={dept.requiresMissing}
+                      aria-label={`Add ${dept.label}`}
                       onChange={() => togglePendingDepartment(dept.key)}
                     />
-                    <span>
+                    <span className="min-w-0 flex-1">
                       {dept.label}
                       {dept.requiresMissing && requiredLabel ? (
                         <span className="ml-1 text-xs text-slate-500">(requires {requiredLabel})</span>
                       ) : null}
                     </span>
-                  </label>
+                    <label className="flex shrink-0 items-center gap-1 text-xs font-semibold text-slate-600">
+                      NAD
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        inputMode="decimal"
+                        className={`${c.input} w-24`}
+                        value={costForNewDepartment(dept)}
+                        disabled={!pendingSet.has(dept.key) || dept.requiresMissing}
+                        aria-label={`${dept.label} private patient cost`}
+                        onChange={(e) => setNewDepartmentCost(dept, e.target.value)}
+                      />
+                    </label>
+                  </div>
                 );
               })}
             </div>
@@ -414,8 +465,20 @@ export default function ClinicFacilityDetailView({
                       <dt className={c.cardFieldLabel}>Employees</dt>
                       <dd className={`${c.cardFieldValue} tabular-nums`}>{dept.employee_count}</dd>
                     </div>
+                    <div className="flex justify-between gap-2">
+                      <dt className={c.cardFieldLabel}>Private patient cost</dt>
+                      <dd className={`${c.cardFieldValue} tabular-nums`}>
+                        NAD {Number(dept.private_patient_cost ?? 0).toFixed(2)}
+                      </dd>
+                    </div>
                   </dl>
                 </button>
+                <DepartmentCostEditor
+                  facilityId={facilityId}
+                  feeKey={dept.fee_key}
+                  amount={dept.private_patient_cost}
+                  onSaved={load}
+                />
                 {dept.is_foundation ? (
                   <p className="mt-4 text-center text-xs text-emerald-100/80">
                     Foundation department — cannot be removed

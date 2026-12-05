@@ -141,7 +141,7 @@ export function getFacilityBillingFeeHistory(facilityId) {
 }
 
 export function updateFacilityBillingFee(facilityId, feeKey, body) {
-  return apiRequest(`/api/v1/admin/facilities/${facilityId}/billing-fees/${feeKey}`, {
+  return apiRequest(`/api/v1/admin/facilities/${facilityId}/billing-fees/${encodeURIComponent(feeKey)}`, {
     method: 'PUT',
     body: JSON.stringify(body),
   });

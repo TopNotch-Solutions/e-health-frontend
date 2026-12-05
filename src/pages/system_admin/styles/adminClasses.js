@@ -115,6 +115,7 @@ export function facilityTypeLabel(type) {
 
 export const ADMIN_SECTIONS = [
   { id: 'dashboard', label: 'Dashboard Overview', icon: 'dashboard' },
+  { id: 'facilities', label: 'Facility management', icon: 'facility' },
   { id: 'employees', label: 'Employee Management', icon: 'employees' },
   { id: 'admins', label: 'System Administrators', icon: 'admins' },
   { id: 'patient-records', label: 'Patient Records', icon: 'records' },

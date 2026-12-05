@@ -12,6 +12,7 @@ const EMPTY = {
   clinic_template: 'full',
   hospital_template: 'full',
   departments: [],
+  department_costs: {},
   template_reason: '',
 };
 
@@ -46,10 +47,19 @@ export default function CreateFacilityModal({ open, onClose, onSubmit, submittin
       .then((data) => {
         if (!cancelled) {
           setCatalog(data);
-          setForm((f) => ({
-            ...f,
-            departments: f.departments.length ? f.departments : [...(data.full_template || [])],
-          }));
+          setForm((f) => {
+            const department_costs = { ...f.department_costs };
+            for (const dept of data.departments || []) {
+              if (department_costs[dept.key] == null || department_costs[dept.key] === '') {
+                department_costs[dept.key] = '0.00';
+              }
+            }
+            return {
+              ...f,
+              departments: f.departments.length ? f.departments : [...(data.full_template || [])],
+              department_costs,
+            };
+          });
         }
       })
       .catch((err) => {
@@ -91,6 +101,28 @@ export default function CreateFacilityModal({ open, onClose, onSubmit, submittin
     }));
   }
 
+  function queueSlug(dept) {
+    return dept.queue_department || dept.key;
+  }
+
+  function setDepartmentCost(key, value) {
+    const dept = catalog?.departments?.find((d) => d.key === key);
+    const slug = dept ? queueSlug(dept) : key;
+    const siblings = (catalog?.departments || [])
+      .filter((d) => queueSlug(d) === slug)
+      .map((d) => d.key);
+    setForm((f) => {
+      const department_costs = { ...f.department_costs, [key]: value };
+      for (const sibling of siblings) department_costs[sibling] = value;
+      return { ...f, department_costs };
+    });
+  }
+
+  function costValue(key) {
+    const raw = form.department_costs?.[key];
+    return raw == null || raw === '' ? '0.00' : raw;
+  }
+
   function toggleDepartment(key) {
     if (foundationKeys.has(key)) return;
     setForm((f) => {
@@ -116,6 +148,15 @@ export default function CreateFacilityModal({ open, onClose, onSubmit, submittin
       phone: form.phone,
       type: form.type,
     };
+    const includedKeys = isCustomTemplate
+      ? form.departments
+      : (catalog?.full_template || form.departments);
+    const department_costs = {};
+    for (const key of includedKeys) {
+      const raw = form.department_costs?.[key];
+      department_costs[key] = raw == null || raw === '' ? '0.00' : raw;
+    }
+    payload.department_costs = department_costs;
     if (isClinic) {
       payload.clinic_template = form.clinic_template;
       if (form.clinic_template === 'custom') {
@@ -144,7 +185,7 @@ export default function CreateFacilityModal({ open, onClose, onSubmit, submittin
   return (
     <div className={c.modalBackdrop} role="presentation" onClick={onClose}>
       <div
-        className={`${c.modal} max-w-2xl`}
+        className={`${c.modal} max-h-[90vh] max-w-2xl overflow-y-auto`}
         role="dialog"
         aria-labelledby="create-facility-title"
         onClick={(e) => e.stopPropagation()}
@@ -216,7 +257,7 @@ export default function CreateFacilityModal({ open, onClose, onSubmit, submittin
               <p className="mt-1 text-xs text-slate-600">
                 {foundationCopy}
                 {' '}
-                Choose the full template or remove optional departments.
+                Choose the full template or remove optional departments. Set a private-patient cost for each department. 0.00 charges nothing. Departments on the same patient queue share one cost.
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {[
@@ -238,55 +279,59 @@ export default function CreateFacilityModal({ open, onClose, onSubmit, submittin
                 ))}
               </div>
 
-              {form[templateKey] === 'full' ? (
-                <p className="mt-3 text-xs text-slate-600">
-                  All {isClinic ? 'clinic' : 'hospital'} departments will be created, including foundation departments.
-                </p>
-              ) : null}
-
-              {isCustomTemplate && catalog ? (
-                <>
-                  <p className="mt-3 text-xs font-medium text-teal-800">
-                    Foundation departments cannot be removed.
-                  </p>
-                  <div className="mt-3 max-h-52 space-y-2 overflow-y-auto rounded-lg border border-slate-200 bg-white p-3">
-                    {catalog.departments.map((dept) => {
-                      const isFoundation = dept.is_foundation || foundationKeys.has(dept.key);
-                      const requiresMissing = dept.requires_department
-                        && !form.departments.includes(dept.requires_department);
-                      const checked = form.departments.includes(dept.key);
-                      const requiredLabel = requiresMissing
-                        ? catalog.departments.find((d) => d.key === dept.requires_department)?.label
-                        : null;
-                      return (
-                        <label
-                          key={dept.key}
-                          className={`flex items-center gap-2 text-sm ${
-                            isFoundation || requiresMissing ? 'text-slate-500' : 'text-slate-800'
-                          }`}
-                        >
+              {catalog?.departments?.length ? (
+                <div className="mt-3 max-h-72 space-y-2 overflow-y-auto rounded-lg border border-slate-200 bg-white p-3">
+                  {catalog.departments.map((dept) => {
+                    const isFoundation = dept.is_foundation || foundationKeys.has(dept.key);
+                    const requiresMissing = isCustomTemplate
+                      && dept.requires_department
+                      && !form.departments.includes(dept.requires_department);
+                    const included = !isCustomTemplate || form.departments.includes(dept.key);
+                    const requiredLabel = requiresMissing
+                      ? catalog.departments.find((d) => d.key === dept.requires_department)?.label
+                      : null;
+                    return (
+                      <div key={dept.key} className="flex items-center gap-2 text-sm">
+                        {isCustomTemplate ? (
                           <input
                             type="checkbox"
-                            checked={checked}
+                            checked={included}
                             disabled={isFoundation || requiresMissing}
                             onChange={() => toggleDepartment(dept.key)}
+                            aria-label={`Include ${dept.label}`}
                           />
-                          <span>
-                            {dept.label}
-                            {isFoundation ? (
-                              <span className="ml-1 text-xs font-semibold text-teal-700">(foundation)</span>
-                            ) : null}
-                            {requiresMissing && requiredLabel ? (
-                              <span className="ml-1 text-xs text-slate-500">
-                                (requires {requiredLabel})
-                              </span>
-                            ) : null}
-                          </span>
+                        ) : null}
+                        <span className={`min-w-0 flex-1 ${included ? 'text-slate-800' : 'text-slate-400'}`}>
+                          {dept.label}
+                          {isFoundation ? (
+                            <span className="ml-1 text-xs font-semibold text-teal-700">(foundation)</span>
+                          ) : null}
+                          {requiresMissing && requiredLabel ? (
+                            <span className="ml-1 text-xs text-slate-500">(requires {requiredLabel})</span>
+                          ) : null}
+                        </span>
+                        <label className="flex shrink-0 items-center gap-1 text-xs font-semibold text-slate-600">
+                          NAD
+                          <input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            inputMode="decimal"
+                            className={`${c.input} w-24`}
+                            value={costValue(dept.key)}
+                            disabled={!included}
+                            aria-label={`${dept.label} private patient cost`}
+                            onChange={(e) => setDepartmentCost(dept.key, e.target.value)}
+                          />
                         </label>
-                      );
-                    })}
-                  </div>
-                </>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : form[templateKey] === 'full' ? (
+                <p className="mt-3 text-xs text-slate-600">
+                  All {isClinic ? 'clinic' : 'hospital'} departments will be created at NAD 0.00.
+                </p>
               ) : null}
 
               {isCustomTemplate && customDiffersFromFull ? (

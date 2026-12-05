@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { confirmAction } from '../../utils/confirmAction';
 import { getStoredUser } from '../../api/authSession';
 import {
+  createAdminFacility,
   createAdminSystemAdmin,
   createAdminUser,
   getAdminAuditLogs,
@@ -22,12 +23,15 @@ import {
 import AddIcd10Modal from './components/AddIcd10Modal';
 import AdminSidebar from './components/AdminSidebar';
 import AdminTopbar from './components/AdminTopbar';
+import CreateFacilityModal from './components/CreateFacilityModal';
 import RegisterEmployeeModal from './components/RegisterEmployeeModal';
 import RegisterSystemAdminModal from './components/RegisterSystemAdminModal';
 import TransferEmployeeModal from './components/TransferEmployeeModal';
-import { admin as c } from './styles/adminClasses';
+import { admin as c, isOperationalFacility } from './styles/adminClasses';
 import AdminDashboardView from './views/AdminDashboardView';
+import ClinicFacilityDetailView from './views/ClinicFacilityDetailView';
 import EmployeeManagementView from './views/EmployeeManagementView';
+import FacilityManagementView from './views/FacilityManagementView';
 import SystemAdminManagementView from './views/SystemAdminManagementView';
 import Icd10ManagementView from './views/Icd10ManagementView';
 import PatientRecordsView from './views/PatientRecordsView';
@@ -72,6 +76,9 @@ export default function SystemAdminPage() {
   const [dashboardFacilityFilter, setDashboardFacilityFilter] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
 
+  const [facilityModalOpen, setFacilityModalOpen] = useState(false);
+  const [selectedFacility, setSelectedFacility] = useState(null);
+  const [selectedDepartmentKey, setSelectedDepartmentKey] = useState(null);
   const [employeeModalOpen, setEmployeeModalOpen] = useState(false);
   const [adminModalOpen, setAdminModalOpen] = useState(false);
   const [transferModalOpen, setTransferModalOpen] = useState(false);
@@ -252,6 +259,30 @@ export default function SystemAdminPage() {
     return () => clearTimeout(t);
   }, [adminSearch, section, loadSystemAdmins]);
 
+  const handleSectionChange = (id) => {
+    if (id === 'facilities') {
+      setSelectedFacility(null);
+      setSelectedDepartmentKey(null);
+    }
+    setSection(id);
+  };
+
+  const handleCreateFacility = async (payload) => {
+    setSubmitting(true);
+    try {
+      const created = await createAdminFacility(payload);
+      setFacilityModalOpen(false);
+      setToast(`${created?.name || payload.name} created.`);
+      const facs = await getAdminFacilities();
+      setFacilities(facs || []);
+      await loadDashboard();
+    } catch (err) {
+      setToast(err.message || 'Could not create facility');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handleRegisterEmployee = async (form) => {
     setSubmitting(true);
     try {
@@ -413,7 +444,32 @@ export default function SystemAdminPage() {
         facilityFilter={dashboardFacilityFilter}
         onFacilityFilterChange={setDashboardFacilityFilter}
         onSelectFacility={(id) => setDashboardFacilityFilter(String(id))}
-        onNavigate={setSection}
+        onNavigate={handleSectionChange}
+      />
+    );
+  } else if (section === 'facilities') {
+    content = selectedFacility ? (
+      <ClinicFacilityDetailView
+        facilityId={selectedFacility.id}
+        facilityName={selectedFacility.name}
+        facilityType={selectedFacility.type}
+        onBack={() => {
+          setSelectedFacility(null);
+          setSelectedDepartmentKey(null);
+        }}
+        onOpenDepartment={setSelectedDepartmentKey}
+        selectedDepartmentKey={selectedDepartmentKey}
+        onBackFromDepartment={() => setSelectedDepartmentKey(null)}
+      />
+    ) : (
+      <FacilityManagementView
+        facilities={facilities.filter(isOperationalFacility)}
+        loading={loading}
+        onCreateClick={() => setFacilityModalOpen(true)}
+        onSelectFacility={(facility) => {
+          setSelectedFacility(facility);
+          setSelectedDepartmentKey(null);
+        }}
       />
     );
   } else if (section === 'employees') {
@@ -517,13 +573,19 @@ export default function SystemAdminPage() {
       <div className={c.body}>
         <AdminSidebar
           activeSection={section}
-          onSectionChange={setSection}
+          onSectionChange={handleSectionChange}
         />
         <main className={c.main}>
           <div className={c.mainScroll}>{content}</div>
         </main>
       </div>
 
+      <CreateFacilityModal
+        open={facilityModalOpen}
+        onClose={() => setFacilityModalOpen(false)}
+        onSubmit={handleCreateFacility}
+        submitting={submitting}
+      />
       <RegisterEmployeeModal
         open={employeeModalOpen}
         onClose={() => setEmployeeModalOpen(false)}
