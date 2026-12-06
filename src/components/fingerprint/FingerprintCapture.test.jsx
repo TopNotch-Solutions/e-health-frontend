@@ -27,7 +27,7 @@ test('shows scanner-ready state and captures a template', async () => {
   const onCaptured = jest.fn();
   render(<FingerprintCapture mode="capture" onCaptured={onCaptured} />);
 
-  await screen.findByText(/scanner ready/i);
+  await screen.findByText(/ready to verify/i);
 
   await userEvent.click(screen.getByRole('button', { name: /scan fingerprint/i }));
 
@@ -76,10 +76,34 @@ test('autoStart hides the scan button and captures when a finger is detected', a
   unmount();
 });
 
-test('explains how to start the agent when it is offline', async () => {
-  global.fetch.mockRejectedValueOnce(new Error('Failed to fetch'));
+test('shows a red status until the device is in place', async () => {
+  global.fetch.mockRejectedValue(new Error('Failed to fetch'));
   render(<FingerprintCapture mode="enroll" />);
   expect(
-    await screen.findByText(/fingerprint agent is not running/i)
+    await screen.findByText(/please make sure the device is in place/i)
   ).toBeInTheDocument();
+  expect(screen.queryByText(/fingerprint agent is not running/i)).not.toBeInTheDocument();
+});
+
+test('turns green in the background once the device connects', async () => {
+  let available = false;
+  global.fetch.mockImplementation(async (url) => {
+    if (String(url).includes('/status')) {
+      return {
+        ok: true,
+        json: async () => ({ success: true, data: { available, device: 'DS-K1F820-F' } }),
+      };
+    }
+    return {
+      ok: true,
+      json: async () => ({ success: true, data: { template: 'YWJj', quality: 80 } }),
+    };
+  });
+
+  render(<FingerprintCapture mode="capture" />);
+  expect(await screen.findByText(/please make sure the device is in place/i)).toBeInTheDocument();
+
+  available = true;
+  expect(await screen.findByText(/ready to verify/i, {}, { timeout: 5000 })).toBeInTheDocument();
+  expect(screen.queryByText(/please make sure the device is in place/i)).not.toBeInTheDocument();
 });

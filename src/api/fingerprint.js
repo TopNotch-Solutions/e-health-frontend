@@ -82,8 +82,9 @@ export async function loginWithFingerprint(template) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      template,
-      user_id: match.user_id,
+      // Prefer canonical template returned with the proof (same bytes the agent signed).
+      template: match.template || template,
+      user_id: String(match.user_id),
       match_token: match.match_token,
       timestamp: match.timestamp,
     }),

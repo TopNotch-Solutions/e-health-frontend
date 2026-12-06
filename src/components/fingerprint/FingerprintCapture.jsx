@@ -15,13 +15,13 @@ export default function FingerprintCapture({
   className = '',
 }) {
   const [agent, setAgent] = useState(null);
-  const [agentError, setAgentError] = useState('');
   const [scanning, setScanning] = useState(false);
   const [phase, setPhase] = useState('idle'); // idle | waiting | matching | done
   const [scanError, setScanError] = useState('');
   const [captured, setCaptured] = useState(null);
   const onCapturedRef = useRef(onCaptured);
   const disabledRef = useRef(disabled);
+  const phaseRef = useRef(phase);
 
   useEffect(() => {
     onCapturedRef.current = onCaptured;
@@ -32,24 +32,46 @@ export default function FingerprintCapture({
   }, [disabled]);
 
   useEffect(() => {
+    phaseRef.current = phase;
+  }, [phase]);
+
+  // Keep checking in the background so plugging the scanner in flips the status
+  // without a refresh. Only store a new status when readiness actually changes,
+  // otherwise the capture loop would restart on every poll.
+  useEffect(() => {
     let cancelled = false;
-    getFingerprintAgentStatus()
-      .then((status) => {
-        if (!cancelled) {
-          setAgent(status);
-          setAgentError('');
+    let timer = null;
+
+    function applyStatus(status) {
+      setAgent((prev) => {
+        const nextReady = Boolean(status?.available || status?.mock);
+        const prevReady = Boolean(prev?.available || prev?.mock);
+        if (
+          prevReady === nextReady
+          && (prev?.device || '') === (status?.device || '')
+          && Boolean(prev?.mock) === Boolean(status?.mock)
+        ) {
+          return prev;
         }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setAgent(null);
-          setAgentError(
-            'Fingerprint agent is not running on this PC. Start it with npm run fingerprint-agent in the backend folder, then plug in the DS-K1F820-F.'
-          );
-        }
+        return status;
       });
+    }
+
+    async function refreshStatus() {
+      try {
+        const status = await getFingerprintAgentStatus();
+        if (!cancelled) applyStatus(status);
+      } catch {
+        if (!cancelled) applyStatus(null);
+      } finally {
+        if (!cancelled) timer = setTimeout(refreshStatus, 3000);
+      }
+    }
+
+    refreshStatus();
     return () => {
       cancelled = true;
+      if (timer) clearTimeout(timer);
     };
   }, []);
 
@@ -86,27 +108,32 @@ export default function FingerprintCapture({
     if (!autoStart) return undefined;
 
     const agentReady = Boolean(agent?.available || agent?.mock);
-    if (!agentReady || disabled) return undefined;
+    if (!agentReady) return undefined;
 
     let cancelled = false;
     let timer = null;
 
     async function listen() {
       while (!cancelled) {
-        if (disabledRef.current) {
+        // Pause while parent is submitting or we are already matching — do not
+        // tear down this loop (that previously raced the login request).
+        if (disabledRef.current || phaseRef.current === 'matching' || phaseRef.current === 'done') {
           await new Promise((resolve) => {
             timer = setTimeout(resolve, 400);
           });
+          if (phaseRef.current === 'done' && !disabledRef.current) {
+            setPhase('idle');
+            setCaptured(null);
+          }
           continue;
         }
         try {
           await runCapture();
           if (cancelled) return;
-          // Brief pause so a failed login can show, then listen again.
           await new Promise((resolve) => {
             timer = setTimeout(resolve, 800);
           });
-          if (!cancelled) setCaptured(null);
+          if (!cancelled && phaseRef.current !== 'done') setCaptured(null);
         } catch {
           if (cancelled) return;
           await new Promise((resolve) => {
@@ -123,7 +150,7 @@ export default function FingerprintCapture({
       if (timer) clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runCapture uses latest refs
-  }, [autoStart, agent, disabled, mode]);
+  }, [autoStart, agent, mode]);
 
   const agentReady = Boolean(agent?.available || agent?.mock);
 
@@ -147,22 +174,24 @@ export default function FingerprintCapture({
             </svg>
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-slate-900">
-              Hikvision DS-K1F820-F
-            </p>
+          
             <p className="mt-1 text-sm text-slate-600">
               {SCAN_HINTS[mode] || SCAN_HINTS.capture}
             </p>
-            {agentReady ? (
-              <p className="mt-2 text-xs font-medium text-emerald-800">
-                Scanner ready{agent?.mock ? ' (mock driver)' : agent?.device ? ` · ${agent.device}` : ''}.
-              </p>
-            ) : (
-              <p className="mt-2 text-xs font-medium text-amber-800" role="status">
-                {agentError
-                  || 'Start the fingerprint agent on this Windows PC (`npm run fingerprint-agent` in the backend folder) and plug in the DS-K1F820-F.'}
-              </p>
-            )}
+            <p
+              className={`mt-2 flex items-center gap-2 text-xs font-medium ${
+                agentReady ? 'text-emerald-800' : 'text-red-700'
+              }`}
+              role="status"
+            >
+              <span
+                className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${
+                  agentReady ? 'bg-emerald-500' : 'bg-red-500'
+                }`}
+                aria-hidden
+              />
+              {agentReady ? 'Ready to verify' : 'Please make sure the device is in place'}
+            </p>
             {autoStart && agentReady && !captured && !scanError ? (
               <p className="mt-2 text-sm font-medium text-teal-800" role="status">
                 {scanning || phase === 'waiting'

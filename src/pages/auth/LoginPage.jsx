@@ -196,7 +196,7 @@ export default function LoginPage() {
               </h2>
               <p className={auth.cardSubtitle}>
                 {mode === 'fingerprint'
-                  ? 'Scan your enrolled fingerprint on the DS-K1F820-F reader.'
+                  ? 'Scan your enrolled fingerprint.'
                   : 'Enter your credentials to access your account.'}
               </p>
 
